@@ -27,8 +27,8 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
 
 ## Por fazer
-- Relatório semanal por email: Edge Function `supabase/functions/relatorio-semanal` (envia via Brevo, remetente Gmail do João),
-  agendada por `supabase/04_agendamento.sql` (pg_cron, domingo 20:00 UTC). Segredos da função: `BREVO_API_KEY`, `SENDER_EMAIL`.
+- Relatório semanal por email: Edge Function `supabase/functions/relatorio-semanal` (envia via Mailjet, remetente Gmail do João; Brevo como alternativa),
+  agendada por `supabase/04_agendamento.sql` (pg_cron, domingo 20:00 UTC). Segredos da função: `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `SENDER_EMAIL`.
   Testar envio: `select public.enviar_relatorios();` no SQL Editor e ver a resposta em `net._http_response`.
 - Logótipo do cesto com legumes: falta saber de que loja é.
 

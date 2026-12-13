@@ -1,4 +1,4 @@
-// Relatório semanal das Finanças: corre ao domingo e envia um email a cada perfil (via Brevo).
+// Relatório semanal das Finanças: corre ao domingo e envia um email a cada perfil (via Mailjet ou Brevo).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
@@ -81,6 +81,23 @@ function serviceKey() {
   if (k) return k;
   try { return Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"))[0]; } catch { return ""; }
 }
+// Envia por Mailjet (MAILJET_API_KEY + MAILJET_SECRET_KEY) ou, em alternativa, por Brevo (BREVO_API_KEY)
+async function sendMail(to, name, r) {
+  const from = Deno.env.get("SENDER_EMAIL") || "";
+  const mjKey = Deno.env.get("MAILJET_API_KEY"), mjSecret = Deno.env.get("MAILJET_SECRET_KEY");
+  if (mjKey && mjSecret) {
+    return fetch("https://api.mailjet.com/v3.1/send", {
+      method: "POST",
+      headers: { authorization: "Basic " + btoa(mjKey + ":" + mjSecret), "content-type": "application/json" },
+      body: JSON.stringify({ Messages: [{ From: { Email: from, Name: "Finanças" }, To: [{ Email: to, Name: name || undefined }], Subject: r.subject, TextPart: r.text, HTMLPart: r.html }] }),
+    });
+  }
+  return fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": Deno.env.get("BREVO_API_KEY") || "", "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sender: { name: "Finanças", email: from }, to: [{ email: to, name: name || undefined }], subject: r.subject, textContent: r.text, htmlContent: r.html }),
+  });
+}
 const json = (o, status = 200) => new Response(JSON.stringify(o, null, 1), { status, headers: { "content-type": "application/json" } });
 
 if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
@@ -97,11 +114,7 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
       .gte("date", addDays(ws, -7)).lte("date", addDays(ws, 6)).order("date");
     if (e2) { results.push({ perfil: p.name, erro: e2.message }); continue; }
     const r = build(p.name || "", rows || [], ws);
-    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": Deno.env.get("BREVO_API_KEY") || "", "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: { name: "Finanças", email: Deno.env.get("SENDER_EMAIL") }, to: [{ email: p.report_email, name: p.name || undefined }], subject: r.subject, textContent: r.text, htmlContent: r.html }),
-    });
+    const res = await sendMail(p.report_email, p.name || "", r);
     results.push({ perfil: p.name, email: p.report_email, estado: res.status, detalhe: res.ok ? "enviado" : await res.text() });
   }
   return json({ semana: weekLabel(ws), resultados: results });
