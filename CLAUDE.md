@@ -27,7 +27,9 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
 
 ## Por fazer
-- Envio automático do relatório semanal por email ao domingo (Edge Function do Supabase + agendamento). Falta escolher: domínio próprio + Resend, ou Brevo com Gmail.
+- Relatório semanal por email: Edge Function `supabase/functions/relatorio-semanal` (envia via Brevo, remetente Gmail do João),
+  agendada por `supabase/04_agendamento.sql` (pg_cron, domingo 20:00 UTC). Segredos da função: `BREVO_API_KEY`, `SENDER_EMAIL`.
+  Testar envio: `select public.enviar_relatorios();` no SQL Editor e ver a resposta em `net._http_response`.
 - Logótipo do cesto com legumes: falta saber de que loja é.
 
 ## Testar
