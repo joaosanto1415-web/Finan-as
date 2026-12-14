@@ -178,6 +178,7 @@ svg.clip{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;ver
 #ph .phw{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px)}
 #ph img{flex:1;width:100%;object-fit:contain;min-height:0;max-height:calc(100vh - 120px)}
 #ph .btn{background:#222;color:#fff;border-color:#333}
+.hello{margin:2px 0 14px}.hello small{display:block;color:var(--mut,#6b7a7c);font-size:14px;margin-bottom:2px}.hello b{font:700 26px/1.15 "Libre Caslon Text",Georgia,serif}
 .repc{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:var(--head);color:#fff;padding:14px 16px;margin-bottom:8px}
 .repc b{display:block;font-size:16px}
 .repc span{font-size:14px;opacity:.85}
@@ -263,6 +264,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--rule);border-radius:
   <div id="exbar"></div>
 
   <section id="v-resumo">
+    <div class="hello" id="hello"></div>
     <div id="repcard"></div>
     <div id="wrcard"></div>
     <button class="btn" id="rep-open" style="margin:0 0 6px">Ver relatório semanal</button>
@@ -603,6 +605,8 @@ function renderHead(){
   $('#exbar').innerHTML=ex?'<div class="banner"><span>Estás a ver dados de exemplo.</span><button id="clrex">Apagar exemplos</button></div>':'';
 }
 function renderResumo(){
+  {const h=new Date().getHours(),g=h<6?'Boa noite':h<13?'Bom dia':h<20?'Boa tarde':'Boa noite',d=new Date().toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
+   $('#hello').innerHTML=me?`<small>${esc(d.charAt(0).toUpperCase()+d.slice(1))}</small><b>${g}, ${esc(me.n)}</b>`:''}
   const lw=lastWeek(),lws=ymd(lw);
   if(S.repSeen!==lws&&S.tx.some(x=>x.date<=ymd(addD(lw,6)))){const r=report(lw);
     $('#repcard').innerHTML=`<button class="repc" id="rep-new"><b>O relatório da semana passada está pronto</b><span>${esc(weekLabel(lw))} · Gastaste ${money(r.tot)}</span></button>`}
