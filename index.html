@@ -240,6 +240,11 @@ textarea{width:100%;min-height:120px;border:1px solid var(--rule);border-radius:
 @media(prefers-reduced-motion:no-preference){.bar i,.mo .ln i{transition:width .3s}}
 
 /* ---- novo visual ---- */
+.pcard{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:20px;padding:16px}
+.pav{width:88px;height:88px;border-radius:44px;border:0;padding:0;flex:none;display:grid;place-items:center;color:#fff;font:700 36px/1 Inter,system-ui,sans-serif;overflow:hidden;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--rule)}
+.pbt{display:grid;gap:8px;flex:1}
+.pbt .btn{min-height:44px}
+.avimg{background-color:#ccc!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;color:transparent!important}
 header.compact .balc{display:none}
 header{padding-bottom:42px}
 .who{background:none;padding:0;height:auto;gap:10px;text-align:left}
@@ -388,6 +393,13 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
 
   <section id="v-def" hidden>
     <h2>Perfil</h2>
+    <div class="pcard">
+      <button type="button" class="pav" id="me-av" aria-label="Mudar a foto de perfil"></button>
+      <div class="pbt"><label class="btn" for="me-file" style="margin:0;cursor:pointer">Mudar foto</label><button type="button" class="btn dan" id="me-rmav" style="margin:0">Remover foto</button></div>
+      <input type="file" id="me-file" accept="image/*" hidden>
+    </div>
+    <label class="f" for="me-name">Nome</label>
+    <input type="text" id="me-name" class="in" maxlength="20" autocomplete="given-name">
     <p class="note" id="me-note"></p>
     <label class="f" for="me-email">Email para o relatório semanal</label>
     <input type="email" id="me-email" class="in" placeholder="nome@exemplo.pt" autocomplete="email">
@@ -700,7 +712,7 @@ function groupHtml(list){
 }
 
 function renderHead(){
-  if(me){$('#who-n').textContent=me.n;const a=$('#who-av');a.textContent=me.n[0];a.style.background=me.c;
+  if(me){$('#who-n').textContent=me.n;paintAv($('#who-av'),me);
     const h=new Date().getHours();$('#who-g').textContent=h<6?'Boa noite':h<13?'Bom dia':h<20?'Boa tarde':'Boa noite'}
   const s=sums(inMonth(cur));
   const ml=dOf(cur+'-01').toLocaleDateString('pt-PT',{month:'short'}).replace('.','');$('#mlabel').textContent=ml[0].toUpperCase()+ml.slice(1)+' '+cur.slice(0,4);
@@ -768,6 +780,7 @@ function renderDef(){
   const inS=!!sync.uid;
   $('#sv-login').hidden=inS||st==='off';$('#sv-now').hidden=!inS;$('#sv-pw').hidden=!inS;$('#sv-out').hidden=!inS;
   $('#me-email').value=S.email||'';
+  if(me){paintAv($('#me-av'),me);if(document.activeElement!==$('#me-name'))$('#me-name').value=me.n;$('#me-rmav').hidden=!me.img}
   if(me)$('#me-note').textContent='Estás no perfil de '+me.n+'. Os dados de cada perfil ficam separados neste telemóvel. O PIN serve para privacidade entre vocês os dois e não é uma proteção forte.';
   $('#logos').innerHTML=allMerch().map(g=>`<div class="grp note" style="margin:14px 0 6px">${esc(g.g)}</div><div class="mgrid">${g.list.filter(m=>!m.lk||m.lk===m.n).map(m=>`<button class="mi${S.logos[m.n]?' has':''}" data-lm="${esc(m.n)}">${badge(m.n)}<span>${esc(m.n)}</span></button>`).join('')}</div>`).join('');
   $('#nm-c').innerHTML=S.cats.out.map(c=>`<option>${esc(c.n)}</option>`).join('');
@@ -1052,6 +1065,21 @@ $('#rep-mail').addEventListener('click',()=>{
 });
 $('#rep-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(repText(report(repWs)));toast('Relatório copiado')}catch(e){toast('Não foi possível copiar')}});
 $('#rep-share').addEventListener('click',async()=>{const r=report(repWs);try{await navigator.share({title:repSubj(r),text:repText(r)})}catch(e){}});
+function setMe(o){if(!me)return;Object.assign(me,o);if(!me.img)delete me.img;saveP();
+  S.logos.__me={n:me.n};if(me.img)S.logos.__me.img=me.img;save();render()}
+$('#me-name').addEventListener('change',e=>{const v=e.target.value.trim().replace(/\s+/g,' ');if(!v){e.target.value=me.n;toast('O nome não pode ficar vazio');return}
+  if(v===me.n)return;S.nameDirty=1;setMe({n:v});toast('Nome guardado')});
+$('#me-name').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('#me-av').addEventListener('click',()=>$('#me-file').click());
+$('#me-rmav').addEventListener('click',()=>{setMe({img:''});toast('Foto removida')});
+$('#me-file').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const z=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=256;
+    c.getContext('2d').drawImage(img,(img.width-z)/2,(img.height-z)/2,z,z,0,0,256,256);URL.revokeObjectURL(u);
+    setMe({img:c.toDataURL('image/jpeg',.82)});toast('Foto de perfil guardada')};
+  img.onerror=()=>{URL.revokeObjectURL(u);toast('Não consegui abrir essa imagem')};img.src=u;
+});
 $('#me-email').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast('Esse email não parece válido');return}S.email=v;S.emailDirty=1;save();toast(v?'Email guardado':'Email removido')});
 
 const monthName=m=>dOf(m+'-01').toLocaleDateString('pt-PT',{month:'long'});
@@ -1146,7 +1174,7 @@ const txJ=x=>JSON.stringify([x.t,x.amt,x.cat,x.date,x.note||'',x.m||'',x.f||0]);
 const setJ=D=>JSON.stringify([D.budgets,D.cats,D.merch,D.logos]);
 const toRow=(x,u,del)=>({id:x.id,user_id:u,kind:x.t,amount_cents:x.amt,category:x.cat,date:x.date,note:x.note||'',merchant:x.m||'',photos:x.f||0,deleted:!!del});
 const fromRow=r=>({id:r.id,t:r.kind,amt:+r.amount_cents,cat:r.category,date:r.date,note:r.note||'',m:r.merchant||'',f:r.photos||0,ts:Date.parse(r.created_at)||0});
-function applySet(st,D){D.budgets=st.budgets||{};D.cats=st.categories;D.merch=st.merchants||[];D.logos=st.logos||{}}
+function applySet(st,D){D.budgets=st.budgets||{};D.cats=st.categories;D.merch=st.merchants||[];D.logos=st.logos||{};applyMe(D)}
 async function pushSet(sb,u,D){const {data,error}=await sb.from('settings').upsert({user_id:u,budgets:D.budgets,categories:D.cats,merchants:D.merch,logos:D.logos}).select().single();if(error)throw error;D.syn.setAt=data.updated_at}
 async function pushPhotos(sb,u,x,pid){
   const blobs=(await idb.get(pid+':'+x.id))||[],fb=sb.storage.from('faturas');
@@ -1186,8 +1214,8 @@ async function doSync(){
     if(syn.set==null){if(st&&st.categories){applySet(st,D);syn.setAt=st.updated_at}else await pushSet(sb,u,D);syn.set=setJ(D)}
     else if(lj!==syn.set){await pushSet(sb,u,D);syn.set=lj}
     else if(st&&st.categories&&st.updated_at!==syn.setAt){applySet(st,D);syn.set=setJ(D);syn.setAt=st.updated_at}
-    if(D.emailDirty||D.keyWrap){const pu={};if(D.emailDirty)pu.report_email=D.email||null;if(D.keyWrap)pu.photo_key=D.keyWrap;
-      const {error}=await sb.from('profiles').update(pu).eq('id',u);if(!error){delete D.emailDirty;delete D.keyWrap}}
+    if(D.emailDirty||D.keyWrap||D.nameDirty){const pu={};if(D.emailDirty)pu.report_email=D.email||null;if(D.keyWrap)pu.photo_key=D.keyWrap;if(D.nameDirty&&me)pu.name=me.n;
+      const {error}=await sb.from('profiles').update(pu).eq('id',u);if(!error){delete D.emailDirty;delete D.keyWrap;delete D.nameDirty}}
     for(;;){
       let q=sb.from('transactions').select('*').order('updated_at',{ascending:true}).limit(1000);if(syn.pull)q=q.gt('updated_at',syn.pull);
       const {data,error}=await q;if(error)throw error;
@@ -1273,6 +1301,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)schedS
 const PKEY='financas.perfis';
 let P=(()=>{try{const p=JSON.parse(localStorage.getItem(PKEY));if(Array.isArray(p)&&p.length)return p}catch(e){}return [{id:'joao',n:'João',c:'#3567b5'},{id:'ines',n:'Inês',c:'#b83280'}]})();
 const saveP=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}};
+function paintAv(el,p){el.textContent=p.img?'':p.n[0];el.style.background=p.c;el.classList.toggle('avimg',!!p.img);el.style.backgroundImage=p.img?'url("'+p.img+'")':''}
+const avSpan=p=>`<span class="lkav${p.img?' avimg':''}" style="background:${esc(p.c)}${p.img?';background-image:url(&quot;'+esc(p.img)+'&quot;)':''}">${p.img?'':esc(p.n[0])}</span>`;
+function applyMe(D){const m=D&&D.logos&&D.logos.__me;if(!me||D!==S||!m)return;
+  let ch=false;if(m.n&&m.n!==me.n){me.n=m.n;ch=true}if((m.img||'')!==(me.img||'')){if(m.img)me.img=m.img;else delete me.img;ch=true}
+  if(ch){saveP();render()}}
 let me=null,who=null,pin='',mode='',tmpPin='',fails=0,waitUntil=0,hiddenAt=0;
 async function hashPin(x,salt){
   try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+x));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -1285,17 +1318,17 @@ function lock(){
 }
 function showPick(){
   $('#lk-pick').hidden=false;$('#lk-pin').hidden=true;
-  $('#lk-profiles').innerHTML=P.map(p=>`<button data-p="${esc(p.id)}"><span class="lkav" style="background:${esc(p.c)}">${esc(p.n[0])}</span>${esc(p.n)}<small>${p.h?'Entrar com PIN':'Criar PIN'}</small></button>`).join('');
+  $('#lk-profiles').innerHTML=P.map(p=>`<button data-p="${esc(p.id)}">${avSpan(p)}${esc(p.n)}<small>${p.h?'Entrar com PIN':'Criar PIN'}</small></button>`).join('');
 }
 function showPin(p,m,msg){
   who=p;mode=m;pin='';dots();
   $('#lk-pick').hidden=true;$('#lk-pin').hidden=false;
-  const a=$('#lk-av');a.textContent=p.n[0];a.style.background=p.c;
+  paintAv($('#lk-av'),p);
   $('#lk-msg').textContent=msg;$('#lk-forgot').hidden=m!=='enter';
 }
 function bad(msg){const d=$('#lk-dots');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');pin='';dots();$('#lk-msg').textContent=msg}
 function unlock(p){
-  me=p;KEY='financas.v1.'+p.id;S=load();save();
+  me=p;KEY='financas.v1.'+p.id;S=load();save();applyMe(S);
   cur=today().slice(0,7);view='resumo';filt='all';$('#q').value='';
   document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));
   $('#lock').hidden=true;document.body.classList.remove('locked');render();window.scrollTo(0,0);
