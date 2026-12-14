@@ -27,10 +27,10 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Nome e foto de perfil (Definições → Perfil): guardados no perfil local (`financas.perfis`, campos `n` e `img`) e em `S.logos.__me`, para irem com a sincronização das definições. O nome também vai para `profiles.name` (usado no email).
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
 
-## Por fazer
-- Relatório semanal por email: Edge Function `supabase/functions/relatorio-semanal` (envia via Mailjet, remetente Gmail do João; Brevo como alternativa),
-  agendada por `supabase/04_agendamento.sql` (pg_cron, domingo 20:00 UTC). Segredos da função: `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `SENDER_EMAIL`.
-  Testar envio: `select public.enviar_relatorios();` no SQL Editor e ver a resposta em `net._http_response`.
+## Relatório semanal por email (a funcionar)
+- Edge Function `supabase/functions/relatorio-semanal`, a enviar pela Brevo (segredos `BREVO_API_KEY` e `SENDER_EMAIL`; o Mailjet só é usado se existirem `MAILJET_API_KEY` e `MAILJET_SECRET_KEY`).
+- Agendada por `supabase/04_agendamento.sql` (pg_cron, domingo 20:00 UTC). Só envia a perfis com `report_email`.
+- Testar: `select public.enviar_relatorios();` no SQL Editor e ver a resposta em `net._http_response`.
 
 ## Testar
 Servir a pasta (`python3 -m http.server`) e usar o Playwright com o iPhone emulado. Para a sincronização, usar um Supabase falso
