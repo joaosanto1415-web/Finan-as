@@ -35,6 +35,7 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Face ID: WebAuthn local (passkey da plataforma), id da credencial em `financas.perfis` (`fid`). Só substitui o PIN neste telemóvel.
 - Haptics: `hap()` usa o truque do `<input type=checkbox switch>` (iOS 18). Gestos por touch events (deslizar movimentos, cartão do saldo, folhas, puxar para sincronizar).
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
+- Formulário "Novo movimento" (#sheet): valor + −/+ no topo, lojas recentes (#f-rec, com "Outra" = #f-m), categorias em ícones (#f-cats, emojis em CIC), opções em botões (#f-opt: data, a meias, mensal, nota, fatura) e teclado fixo em baixo cujo botão Guardar é #f-save. A nota (#f-note) só aparece depois de tocar em #f-notew.
 
 ## Relatório semanal por email (a funcionar)
 - Edge Function `supabase/functions/relatorio-semanal`, a enviar pela Brevo (segredos `BREVO_API_KEY` e `SENDER_EMAIL`; o Mailjet só é usado se existirem `MAILJET_API_KEY` e `MAILJET_SECRET_KEY`).
