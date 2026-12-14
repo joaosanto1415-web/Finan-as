@@ -135,7 +135,12 @@ label.f{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
 .mi{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:8px 2px;border-radius:12px;font-size:13px;line-height:1.2;text-align:center}
 .mi:active,.mi[aria-pressed=true]{background:var(--card)}
 .mi .av{width:52px;height:52px;border-radius:26px}
-.mi.has::after{content:"logótipo próprio";font-size:11px;color:var(--teal)}
+.mi.has::after{content:"foto própria";font-size:11px;color:var(--teal)}
+.mi.add .av{background:var(--card);color:var(--teal);font-size:26px;font-weight:400;box-shadow:inset 0 0 0 2px var(--teal)}
+.stpic{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:4px}
+#st-av .av{width:104px;height:104px;border-radius:52px;font-size:30px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--rule)}
+.stbtn{display:flex;gap:8px;width:100%}.stbtn>*{flex:1;margin:0}
+#st-fit{width:100%}
 .mpick{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:1px solid var(--rule);background:var(--bg);border-radius:12px;padding:6px 12px;text-align:left}
 .mpick .av{width:40px;height:40px;border-radius:20px}
 .mpick span:last-child{flex:1;color:var(--mut)}
@@ -443,16 +448,9 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
     <form class="addcat" data-t="in"><input class="in" type="text" id="nc-in" placeholder="Nova categoria" maxlength="24"><button class="btn">Adicionar</button></form>
 
     <h2>Lojas e logótipos</h2>
-    <p class="note">Cada loja aparece com as cores da marca. Algumas já trazem o logótipo. Para pores ou trocares um logótipo, toca na loja e escolhe uma imagem do telemóvel (por exemplo, uma captura de ecrã). Toca outra vez para voltar ao original.</p>
-    <input type="file" id="logo-file" accept="image/*" hidden>
+    <p class="note">As lojas e os logótipos são iguais nas duas contas: o que mudares aqui aparece também no telemóvel da outra pessoa. Toca numa loja para lhe pôr uma foto ou mudar o grupo.</p>
+    <button class="btn pri" id="st-new">Adicionar loja</button>
     <div id="logos"></div>
-    <h2>Adicionar loja</h2>
-    <form class="addm" id="addm">
-      <input class="in" type="text" id="nm-n" placeholder="Nome da loja" maxlength="24">
-      <select id="nm-c" aria-label="Categoria da loja"></select>
-      <button class="btn">Adicionar loja</button>
-    </form>
-    <div class="cats" id="mine" style="margin-top:10px"></div>
 
     <h2>Apagar</h2>
     <button class="btn dan" id="wipe">Apagar todos os movimentos</button>
@@ -572,6 +570,28 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
   </form>
 </dialog>
 
+<dialog id="st">
+  <form id="stf" novalidate>
+    <div class="dh"><h3 id="st-h">Nova loja</h3><button type="button" id="st-x" aria-label="Fechar">×</button></div>
+    <div class="stpic"><span id="st-av"></span>
+      <div class="stbtn"><label class="btn" for="st-file" style="cursor:pointer">Escolher foto</label><button type="button" class="btn" id="st-rm">Remover foto</button></div>
+      <div class="seg" id="st-fit" hidden><button type="button" data-fit="cover">Encher o círculo</button><button type="button" data-fit="contain">Mostrar inteira</button></div>
+    </div>
+    <input type="file" id="st-file" accept="image/*" hidden>
+    <div id="st-more">
+      <label class="f" for="st-n">Nome</label>
+      <input type="text" id="st-n" class="in" maxlength="30" autocomplete="off">
+      <label class="f" for="st-g">Grupo</label>
+      <select id="st-g" class="in"></select>
+      <label class="f" for="st-c">Categoria da despesa</label>
+      <select id="st-c" class="in"></select>
+    </div>
+    <div class="err" id="st-err"></div>
+    <button class="btn pri" id="st-go">Guardar</button>
+    <button type="button" class="btn dan" id="st-del">Apagar loja</button>
+  </form>
+</dialog>
+
 <dialog id="lg">
   <form id="lgf" novalidate>
     <div class="dh"><h3>Entrar no servidor</h3><button type="button" id="lg-x" aria-label="Fechar">×</button></div>
@@ -683,11 +703,28 @@ const inMonth=m=>S.tx.filter(x=>ymOf(x.date)===m);
 const sums=l=>l.reduce((a,x)=>(a[x.t]+=x.amt,a),{in:0,out:0});
 const byDate=(a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0);
 
-const allMerch=()=>[{g:'As minhas lojas',list:S.merch},...MERCH].filter(g=>g.list.length);
+const BASE=new Set(MERCH.flatMap(g=>g.list.map(m=>m.n))),OTHER='Outras lojas',GROUPS=[...MERCH.map(g=>g.g),OTHER];
+const LK='financas.lojas';
+let L=(()=>{try{const v=JSON.parse(localStorage.getItem(LK));if(v&&v.rows)return Object.assign({pull:null,dirty:{}},v)}catch(e){}return{rows:{},pull:null,dirty:{}}})(),Lv=0;
+function saveL(){Lv++;try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){toast('O telemóvel está sem espaço para guardar as lojas')}}
+const ini=n=>n.split(/\s+/).filter(Boolean).map(w=>[...w][0]).join('').slice(0,3).toUpperCase()||'?';
+function putStore(r){L.rows[r.n]=r;L.dirty[r.n]=JSON.stringify(r);saveL();if(me&&S&&S.syn){clearTimeout(sync.t);sync.t=setTimeout(doSync,150)}}
+function adopt(D){let ch=false;
+  for(const m of D.merch||[])if(m&&m.n&&!L.rows[m.n]&&!BASE.has(m.n)){putStore({n:m.n,g:OTHER,cat:m.cat||'',c:m.bg||PALETTE[0],logo:'',del:false});ch=true}
+  for(const k of Object.keys(D.logos||{}))if(k!=='__me'){const r=L.rows[k];if(!r||!r.logo)putStore(Object.assign({n:k,g:BASE.has(k)?'':OTHER,cat:'',c:'',del:false},r,{logo:D.logos[k]}));delete D.logos[k];ch=true}
+  if(D.merch&&D.merch.length){D.merch=[];ch=true}
+  return ch}
+let amC=null,amV=-1;
+function allMerch(){if(amC&&amV===Lv)return amC;
+  const gs=MERCH.map(g=>({g:g.g,list:[...g.list]})),other={g:OTHER,list:[]};
+  for(const r of Object.values(L.rows).sort((a,b)=>a.n.localeCompare(b.n,'pt'))){if(r.del||BASE.has(r.n))continue;
+    (gs.find(g=>g.g===r.g)||other).list.push({n:r.n,bg:r.c||PALETTE[8],fg:'#fff',s:ini(r.n),cat:r.cat||'',lk:r.n,own:1})}
+  gs.push(other);amV=Lv;return amC=gs.filter(g=>g.list.length)}
+const logoOf=k=>{const r=L.rows[k];return (r&&!r.del&&r.logo)||BUILTIN[k]||''};
 const merchOf=n=>{if(!n)return null;for(const g of allMerch())for(const m of g.list)if(m.n===n)return m;return null};
 function badge(mn,cat,t){
   const m=merchOf(mn);
-  const lg=m&&(S.logos[m.lk||m.n]||BUILTIN[m.lk||m.n]);
+  const lg=m&&logoOf(m.lk||m.n);
   if(lg)return `<span class="av lg"><img src="${esc(lg)}" alt=""></span>`;
   if(m){const L=[...m.s].length;return `<span class="av br" style="background:${esc(m.bg)};color:${esc(m.fg)};font-size:${L<=1?18:L<=2?15:L<=3?12:10}px">${esc(m.s)}</span>`}
   return `<span class="av" style="background:${esc(catColor(cat,t))}">${esc((cat||'?')[0])}</span>`;
@@ -782,9 +819,7 @@ function renderDef(){
   $('#me-email').value=S.email||'';
   if(me){paintAv($('#me-av'),me);if(document.activeElement!==$('#me-name'))$('#me-name').value=me.n;$('#me-rmav').hidden=!me.img}
   if(me)$('#me-note').textContent='Estás no perfil de '+me.n+'. Os dados de cada perfil ficam separados neste telemóvel. O PIN serve para privacidade entre vocês os dois e não é uma proteção forte.';
-  $('#logos').innerHTML=allMerch().map(g=>`<div class="grp note" style="margin:14px 0 6px">${esc(g.g)}</div><div class="mgrid">${g.list.filter(m=>!m.lk||m.lk===m.n).map(m=>`<button class="mi${S.logos[m.n]?' has':''}" data-lm="${esc(m.n)}">${badge(m.n)}<span>${esc(m.n)}</span></button>`).join('')}</div>`).join('');
-  $('#nm-c').innerHTML=S.cats.out.map(c=>`<option>${esc(c.n)}</option>`).join('');
-  $('#mine').innerHTML=S.merch.map((m,i)=>`<span class="chip"><i class="dot" style="background:${esc(m.bg)}"></i>${esc(m.n)}<button class="x" data-rm="${i}" aria-label="Remover ${esc(m.n)}">×</button></span>`).join('');
+  $('#logos').innerHTML=allMerch().map(g=>`<div class="grp note" style="margin:14px 0 6px">${esc(g.g)}</div><div class="mgrid">${g.list.filter(m=>!m.lk||m.lk===m.n).map(m=>{const r=L.rows[m.n];return `<button class="mi${!m.own&&r&&r.logo?' has':''}" data-lm="${esc(m.n)}">${badge(m.n)}<span>${esc(m.n)}</span></button>`}).join('')}</div>`).join('');
   for(const t of ['out','in'])$('#cats-'+t).innerHTML=S.cats[t].map((c,i)=>`<span class="chip"><i class="dot" style="background:${esc(c.c)}"></i>${esc(c.n)}<button class="x" data-rc="${t}:${i}" aria-label="Remover ${esc(c.n)}">×</button></span>`).join('');
 }
 function render(){
@@ -816,9 +851,9 @@ function renderFormCats(){
 function renderPicker(){
   const q=$('#mp-q').value.trim().toLowerCase();
   const gs=allMerch().map(g=>({g:g.g,list:g.list.filter(m=>!q||m.n.toLowerCase().includes(q))})).filter(g=>g.list.length);
-  $('#mp-list').innerHTML=(q?'':`<div class="mgrid" style="margin-top:10px"><button type="button" class="mi" data-pm="" aria-pressed="${!fM}"><span class="av" style="background:var(--card);color:var(--mut)">–</span><span>Sem loja</span></button></div>`)+
+  $('#mp-list').innerHTML=(q?'':`<div class="mgrid" style="margin-top:10px"><button type="button" class="mi" data-pm="" aria-pressed="${!fM}"><span class="av" style="background:var(--card);color:var(--mut)">–</span><span>Sem loja</span></button><button type="button" class="mi add" id="mp-new"><span class="av">+</span><span>Nova loja</span></button></div>`)+
     gs.map(g=>`<div class="grp">${esc(g.g)}</div><div class="mgrid">${g.list.map(m=>`<button type="button" class="mi" data-pm="${esc(m.n)}" aria-pressed="${m.n===fM}">${badge(m.n)}<span>${esc(m.n)}</span></button>`).join('')}</div>`).join('')+
-    (gs.length?'':'<p class="empty">Nenhuma loja com esse nome. Podes criá-la em Definições.</p>');
+    (gs.length?'':`<p class="empty">Nenhuma loja com esse nome.</p><button type="button" class="btn pri" id="mp-new">Criar a loja «${esc($('#mp-q').value.trim())}»</button>`);
 }
 function openSheet(x){
   editId=x?x.id:null;fType=x?x.t:'out';fCat=x?x.cat:null;fM=x?x.m||'':'';
@@ -875,39 +910,64 @@ $('#mp-x').addEventListener('click',()=>$('#mp').close());
 $('#mpf').addEventListener('submit',e=>e.preventDefault());
 $('#mp-q').addEventListener('input',renderPicker);
 $('#mp-list').addEventListener('click',e=>{
+  if(e.target.closest('#mp-new')){openStore(null,true);return}
   const b=e.target.closest('[data-pm]');if(!b)return;
   fM=b.dataset.pm;const m=merchOf(fM);
   if(m&&S.cats.out.some(c=>c.n===m.cat))fCat=m.cat;
   renderFormCats();$('#mp').close();
 });
-let logoFor='';
-$('#logos').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-lm]');if(!b)return;const n=b.dataset.lm;
-  if(S.logos[n]){if(await ask('Tirar a tua imagem de '+n+' e voltar ao original?','Tirar')){delete S.logos[n];save();render()}return}
-  logoFor=n;$('#logo-file').click();
-});
-$('#logo-file').addEventListener('change',e=>{
-  const f=e.target.files[0];e.target.value='';if(!f||!logoFor)return;
+let stN=null,stPick=false,stLogo='',stImg=null,stFit='contain';
+function openStore(n,pick){stN=n||null;stPick=!!pick;const base=!!n&&BASE.has(n),m=n?merchOf(n):null,r=n?L.rows[n]:null;
+  stLogo=(r&&!r.del&&r.logo)||'';stImg=null;
+  $('#st-h').textContent=n?n:'Nova loja';
+  $('#st-more').hidden=base;
+  $('#st-n').value=n||(pick?$('#mp-q').value.trim():'');$('#st-n').disabled=!!n;
+  const g=n?(allMerch().find(x=>x.list.some(y=>y.n===n))||{g:OTHER}).g:OTHER;
+  $('#st-g').innerHTML=GROUPS.map(x=>`<option${x===g?' selected':''}>${esc(x)}</option>`).join('');
+  const cat=m?m.cat:(MERCH.find(x=>x.g===g)||{list:[{cat:'Compras'}]}).list[0].cat;
+  $('#st-c').innerHTML=S.cats.out.map(c=>`<option${c.n===cat?' selected':''}>${esc(c.n)}</option>`).join('');
+  $('#st-del').hidden=!n||base;$('#st-err').textContent='';paintSt();$('#st').showModal();
+  if(!n)setTimeout(()=>$('#st-n').focus(),50)}
+function paintSt(){const n=stN||$('#st-n').value.trim(),lg=stLogo||(stN&&BUILTIN[stN]),m=stN&&merchOf(stN);
+  $('#st-av').innerHTML=lg?`<span class="av lg"><img src="${esc(lg)}" alt=""></span>`:m?badge(stN):`<span class="av br" style="background:${PALETTE[8]};color:#fff">${esc(n?ini(n):'+')}</span>`;
+  $('#st-rm').hidden=!stLogo;$('#st-rm').textContent=stN&&BUILTIN[stN]?'Voltar ao original':'Remover foto';
+  $('#st-fit').hidden=!stImg;document.querySelectorAll('#st-fit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fit===stFit))}
+function drawLogo(){const img=stImg,Z=160,c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d');
+  const w0=img.naturalWidth||img.width,h0=img.naturalHeight||img.height;
+  if(stFit==='cover'){const k=Math.max(Z/w0,Z/h0);g.drawImage(img,(Z-w0*k)/2,(Z-h0*k)/2,w0*k,h0*k)}
+  else{const t=document.createElement('canvas');t.width=t.height=8;const tg=t.getContext('2d');tg.fillStyle='#fff';tg.fillRect(0,0,8,8);tg.drawImage(img,0,0,8,8);
+    const d=tg.getImageData(0,0,8,8).data,px=[0,7,56,63].map(i=>[d[i*4],d[i*4+1],d[i*4+2]]);
+    g.fillStyle=`rgb(${[0,1,2].map(k=>Math.round(px.reduce((a,p)=>a+p[k],0)/4)).join(',')})`;g.fillRect(0,0,Z,Z);
+    const k=Math.min(Z*.84/w0,Z*.84/h0);g.drawImage(img,(Z-w0*k)/2,(Z-h0*k)/2,w0*k,h0*k)}
+  stLogo=c.toDataURL('image/jpeg',.86);paintSt()}
+$('#st-new').addEventListener('click',()=>openStore(null));
+$('#logos').addEventListener('click',e=>{const b=e.target.closest('[data-lm]');if(b)openStore(b.dataset.lm)});
+$('#st-x').addEventListener('click',()=>$('#st').close());
+$('#st-g').addEventListener('change',()=>{const g=MERCH.find(x=>x.g===$('#st-g').value);if(g&&S.cats.out.some(c=>c.n===g.list[0].cat))$('#st-c').value=g.list[0].cat});
+$('#st-n').addEventListener('input',()=>{if(!stLogo)paintSt()});
+$('#st-file').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
   const img=new Image(),u=URL.createObjectURL(f);
-  img.onload=()=>{
-    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
-    g.fillStyle='#fff';g.fillRect(0,0,128,128);
-    const k=Math.min(112/img.width,112/img.height);const w=img.width*k,h=img.height*k;
-    g.drawImage(img,(128-w)/2,(128-h)/2,w,h);URL.revokeObjectURL(u);
-    S.logos[logoFor]=c.toDataURL('image/jpeg',.88);save();render();toast('Logótipo de '+logoFor+' guardado');
-  };
-  img.onerror=()=>toast('Não consegui abrir essa imagem');
-  img.src=u;
+  img.onload=()=>{URL.revokeObjectURL(u);stImg=img;const r=img.naturalWidth/img.naturalHeight;stFit=r>.8&&r<1.25?'cover':'contain';drawLogo()};
+  img.onerror=()=>toast('Não consegui abrir essa imagem');img.src=u;
 });
-$('#addm').addEventListener('submit',e=>{
-  e.preventDefault();const n=$('#nm-n').value.trim();if(!n)return;
-  if(merchOf(n)){toast('Essa loja já existe');return}
-  const k=S.merch.length;S.merch.push({n,cat:$('#nm-c').value,bg:PALETTE[k%PALETTE.length],fg:'#fff',s:n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()});
-  $('#nm-n').value='';save();render();toast('Loja '+n+' adicionada');
+$('#st-fit').addEventListener('click',e=>{const b=e.target.closest('[data-fit]');if(b&&stImg){stFit=b.dataset.fit;drawLogo()}});
+$('#st-rm').addEventListener('click',()=>{stLogo='';stImg=null;paintSt()});
+$('#stf').addEventListener('submit',e=>{
+  e.preventDefault();const n=(stN||$('#st-n').value).trim().replace(/\s+/g,' ');
+  if(!n){$('#st-err').textContent='Escreve o nome da loja.';return}
+  if(!stN){const lo=n.toLocaleLowerCase('pt');if(allMerch().some(g=>g.list.some(m=>m.n.toLocaleLowerCase('pt')===lo))){$('#st-err').textContent='Já existe uma loja com esse nome.';return}}
+  const old=L.rows[n],base=BASE.has(n);
+  const r=Object.assign({n,g:'',cat:'',c:'',del:false},old&&!old.del?old:{},{logo:stLogo,del:false});
+  if(!base){r.g=$('#st-g').value;r.cat=$('#st-c').value;if(!r.c)r.c=PALETTE[Object.keys(L.rows).length%PALETTE.length]}
+  putStore(r);$('#st').close();
+  if(stPick){fM=n;if(S.cats.out.some(c=>c.n===r.cat))fCat=r.cat;renderFormCats();$('#mp').close()}
+  render();toast(stN?'Loja '+n+' guardada':'Loja '+n+' adicionada');
 });
-$('#mine').addEventListener('click',e=>{
-  const b=e.target.closest('[data-rm]');if(!b)return;const i=+b.dataset.rm,m=S.merch[i];
-  S.merch.splice(i,1);save();render();toast('Loja '+m.n+' removida',()=>{S.merch.splice(i,0,m);save();render()});
+$('#st-del').addEventListener('click',async()=>{const n=stN,r=L.rows[n];if(!r)return;
+  if(!await ask('Apagar a loja '+n+' nas duas contas? Os movimentos ficam, só perdem o logótipo.','Apagar'))return;
+  putStore(Object.assign({},r,{del:true,logo:''}));$('#st').close();render();
+  toast('Loja '+n+' apagada',()=>{putStore(Object.assign({},r,{del:false}));render()});
 });
 $('#prev').addEventListener('click',()=>{cur=shiftYm(cur,-1);render()});
 $('#next').addEventListener('click',()=>{cur=shiftYm(cur,1);render()});
@@ -939,7 +999,7 @@ document.querySelectorAll('.addcat').forEach(f=>f.addEventListener('submit',e=>{
   S.cats[t].push({n,c:PALETTE[S.cats[t].length%PALETTE.length]});inp.value='';save();render();
 }));
 
-const backup=()=>{const {syn,emailDirty,keyWrap,...rest}=S;return JSON.stringify({app:'financas',...rest},null,1)};
+const backup=()=>{const {syn,emailDirty,keyWrap,...rest}=S;return JSON.stringify({app:'financas',...rest,lojas:Object.values(L.rows).filter(r=>!r.del)},null,1)};
 function download(name,text,type){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Não foi possível descarregar. Usa “Copiar”.')}
 }
@@ -955,7 +1015,8 @@ async function restore(text){
   if(!d||!Array.isArray(d.tx)){toast('Isto não parece uma cópia da app');return}
   if(!await ask('Substituir os dados atuais pelos '+d.tx.length+' movimentos da cópia?','Restaurar'))return;
   const keep=S;S={v:1,tx:d.tx.filter(x=>x&&x.id&&x.date&&x.amt>0),budgets:d.budgets||{},cats:d.cats||JSON.parse(JSON.stringify(DEF_CATS)),logos:d.logos||{},merch:Array.isArray(d.merch)?d.merch:[],syn:keep.syn,email:keep.email};
-  save();render();toast('Dados restaurados',()=>{S=keep;save();render()});
+  if(Array.isArray(d.lojas))for(const r of d.lojas)if(r&&r.n&&(!L.rows[r.n]||L.rows[r.n].del))putStore({n:r.n,g:r.g||'',cat:r.cat||'',c:r.c||'',logo:r.logo||'',del:false});
+  adopt(S);save();render();toast('Dados restaurados',()=>{S=keep;save();render()});
 }
 $('#bk-file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(restore);e.target.value=''});
 $('#bk-paste').addEventListener('click',()=>restore($('#bk-txt').value));
@@ -1174,7 +1235,7 @@ const txJ=x=>JSON.stringify([x.t,x.amt,x.cat,x.date,x.note||'',x.m||'',x.f||0]);
 const setJ=D=>JSON.stringify([D.budgets,D.cats,D.merch,D.logos]);
 const toRow=(x,u,del)=>({id:x.id,user_id:u,kind:x.t,amount_cents:x.amt,category:x.cat,date:x.date,note:x.note||'',merchant:x.m||'',photos:x.f||0,deleted:!!del});
 const fromRow=r=>({id:r.id,t:r.kind,amt:+r.amount_cents,cat:r.category,date:r.date,note:r.note||'',m:r.merchant||'',f:r.photos||0,ts:Date.parse(r.created_at)||0});
-function applySet(st,D){D.budgets=st.budgets||{};D.cats=st.categories;D.merch=st.merchants||[];D.logos=st.logos||{};applyMe(D)}
+function applySet(st,D){D.budgets=st.budgets||{};D.cats=st.categories;D.merch=st.merchants||[];D.logos=st.logos||{};applyMe(D);adopt(D)}
 async function pushSet(sb,u,D){const {data,error}=await sb.from('settings').upsert({user_id:u,budgets:D.budgets,categories:D.cats,merchants:D.merch,logos:D.logos}).select().single();if(error)throw error;D.syn.setAt=data.updated_at}
 async function pushPhotos(sb,u,x,pid){
   const blobs=(await idb.get(pid+':'+x.id))||[],fb=sb.storage.from('faturas');
@@ -1189,6 +1250,23 @@ async function pullPhotos(x){
   for(let i=0;i<x.f;i++){const {data,error}=await sb.storage.from('faturas').download(u+'/'+x.id+'/'+i+'.bin');if(error)throw error;out.push(await decBlob(data,pid))}
   await idb.set(pid+':'+x.id,out);return out;
 }
+async function syncStores(sb){
+  if(L.miss&&Date.now()-L.miss<3e5)return;
+  const ds=Object.entries(L.dirty);
+  if(ds.length){const rows=ds.map(([n])=>L.rows[n]).filter(Boolean).map(r=>({name:r.n,grp:r.g||'',category:r.cat||'',color:r.c||'',logo:r.logo||null,deleted:!!r.del}));
+    const {error}=await sb.from('stores').upsert(rows,{onConflict:'name'});if(error)throw error;
+    for(const [n,j] of ds)if(L.dirty[n]===j)delete L.dirty[n];saveL()}
+  let ch=false;
+  for(;;){let q=sb.from('stores').select('*').order('updated_at',{ascending:true}).limit(300);if(L.pull)q=q.gt('updated_at',L.pull);
+    const {data,error}=await q;if(error)throw error;
+    for(const r of data){L.pull=r.updated_at;if(L.dirty[r.name])continue;
+      L.rows[r.name]={n:r.name,g:r.grp||'',cat:r.category||'',c:r.color||'',logo:r.logo||'',del:!!r.deleted};ch=true}
+    if(data.length<300)break}
+  if(ch||L.miss){delete L.miss;saveL()}
+}
+const live={};
+function liveStores(sb,id){if(live[id]||typeof sb.channel!=='function')return;
+  try{live[id]=sb.channel('lojas-'+id).on('postgres_changes',{event:'*',schema:'public',table:'stores'},()=>schedSync()).subscribe()}catch(e){}}
 function schedSync(){if(!me||!S||!S.syn)return;clearTimeout(sync.t);sync.t=setTimeout(doSync,1200)}
 async function doSync(){
   if(!me||!S||!S.syn)return;const sb=sbFor(me.id);if(!sb)return;
@@ -1216,6 +1294,7 @@ async function doSync(){
     else if(st&&st.categories&&st.updated_at!==syn.setAt){applySet(st,D);syn.set=setJ(D);syn.setAt=st.updated_at}
     if(D.emailDirty||D.keyWrap||D.nameDirty){const pu={};if(D.emailDirty)pu.report_email=D.email||null;if(D.keyWrap)pu.photo_key=D.keyWrap;if(D.nameDirty&&me)pu.name=me.n;
       const {error}=await sb.from('profiles').update(pu).eq('id',u);if(!error){delete D.emailDirty;delete D.keyWrap;delete D.nameDirty}}
+    try{await syncStores(sb);liveStores(sb,prof.id)}catch(e){console.info('lojas',e&&e.message);if(/stores|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))L.miss=Date.now()}
     for(;;){
       let q=sb.from('transactions').select('*').order('updated_at',{ascending:true}).limit(1000);if(syn.pull)q=q.gt('updated_at',syn.pull);
       const {data,error}=await q;if(error)throw error;
@@ -1328,7 +1407,7 @@ function showPin(p,m,msg){
 }
 function bad(msg){const d=$('#lk-dots');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');pin='';dots();$('#lk-msg').textContent=msg}
 function unlock(p){
-  me=p;KEY='financas.v1.'+p.id;S=load();save();applyMe(S);
+  me=p;KEY='financas.v1.'+p.id;S=load();adopt(S);save();applyMe(S);
   cur=today().slice(0,7);view='resumo';filt='all';$('#q').value='';
   document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));
   $('#lock').hidden=true;document.body.classList.remove('locked');render();window.scrollTo(0,0);

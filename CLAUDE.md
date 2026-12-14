@@ -22,9 +22,13 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 ## Como a app funciona
 - Perfis locais `joao` e `ines` com PIN de 4 dígitos (hash SHA-256 com sal, em `localStorage` `financas.perfis`).
 - Dados de cada perfil em `localStorage` `financas.v1.<perfil>`; fotos das faturas em IndexedDB `financas-faturas`, chave `<perfil>:<id>`.
-- Sincronização (`doSync`): compara cada movimento com o último estado enviado (`S.syn.tx`), envia as diferenças (`upsert`, apagados com `deleted=true`) e recebe as alterações por `updated_at`. As definições (orçamentos, categorias, lojas, logótipos) vão na tabela `settings`.
+- Sincronização (`doSync`): compara cada movimento com o último estado enviado (`S.syn.tx`), envia as diferenças (`upsert`, apagados com `deleted=true`) e recebe as alterações por `updated_at`. As definições (orçamentos, categorias) vão na tabela `settings`.
 - Fotos encriptadas no telemóvel com AES-GCM antes de irem para o bucket `faturas` (`<uid>/<id>/<n>.bin`). A chave fica em `profiles.photo_key`, embrulhada com uma chave derivada da palavra-passe (PBKDF2). Mudar a palavra-passe volta a embrulhá-la.
 - Nome e foto de perfil (Definições → Perfil): guardados no perfil local (`financas.perfis`, campos `n` e `img`) e em `S.logos.__me`, para irem com a sincronização das definições. O nome também vai para `profiles.name` (usado no email).
+- Lojas partilhadas (`supabase/05_lojas_partilhadas.sql`): tabela `stores` (chave = nome) que as duas contas leem e escrevem (regra `na_casa()`, contas da tabela `casa`).
+  No telemóvel ficam em `localStorage` `financas.lojas` (`rows`, `pull`, `dirty`), comum aos dois perfis. `syncStores` dentro do `doSync`; realtime em `stores` acorda a sincronização no outro telemóvel.
+  Lojas que vêm com a app (`MERCH`/`BUILTIN`) só podem ter a foto trocada; as novas têm grupo, categoria, foto e podem ser apagadas (`deleted=true`).
+  `adopt()` passa as antigas `S.merch`/`S.logos` para aqui. Se a tabela não existir, a app ignora e tenta de 5 em 5 minutos.
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
 
 ## Relatório semanal por email (a funcionar)
