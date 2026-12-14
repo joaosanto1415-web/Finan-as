@@ -514,6 +514,18 @@ dialog.tall{min-height:80vh}
     <button class="btn" id="me-pin">Mudar o meu PIN</button>
     <button class="btn" id="me-sw">Trocar de perfil</button>
 
+    <h2>Notificações</h2>
+    <p class="note" id="nt-note"></p>
+    <button class="btn pri" id="nt-on">Ligar notificações neste telemóvel</button>
+    <div id="nt-opts" hidden>
+      <label class="f" for="nt-lem">Lembrete à noite: “Registaste tudo hoje?”</label>
+      <select id="nt-lem" class="in"><option value="">Desligado</option><option>20:00</option><option>20:30</option><option>21:00</option><option>21:30</option><option>22:00</option><option>22:30</option><option>23:00</option></select>
+      <label class="swrow"><span><b>Orçamentos</b><small>Aviso aos 80% e quando passas o limite</small></span><input type="checkbox" switch id="nt-orc"></label>
+      <label class="swrow"><span><b id="nt-atvt">Novidades da outra pessoa</b><small>Despesas a meias, objetivos e reações</small></span><input type="checkbox" switch id="nt-atv"></label>
+      <button class="btn" id="nt-test">Enviar notificação de teste</button>
+      <button class="btn dan" id="nt-off">Desligar neste telemóvel</button>
+    </div>
+
     <h2>Servidor</h2>
     <div class="tot" style="margin-top:0"><span id="sync-line"></span></div>
     <button class="btn pri" id="sv-login">Entrar no servidor</button>
@@ -1036,7 +1048,7 @@ function renderDef(){
   if(me){paintAv($('#me-av'),me);if(document.activeElement!==$('#me-name'))$('#me-name').value=me.n;$('#me-rmav').hidden=!me.img}
   if(me){$('#me-fid').checked=!!me.fid;fidOk().then(ok=>{$('#me-fidw').hidden=!ok})}
   if(me)$('#me-note').textContent='Estás no perfil de '+me.n+'. Os dados de cada perfil ficam separados neste telemóvel. O PIN serve para privacidade entre vocês os dois e não é uma proteção forte.';
-  renderRecs();
+  renderRecs();renderNt();
   $('#logos').innerHTML=allMerch().map(g=>`<div class="grp note" style="margin:14px 0 6px">${esc(g.g)}</div><div class="mgrid">${g.list.filter(m=>!m.lk||m.lk===m.n).map(m=>{const r=L.rows[m.n];return `<button class="mi${!m.own&&r&&r.logo?' has':''}" data-lm="${esc(m.n)}">${badge(m.n)}<span>${esc(m.n)}</span></button>`}).join('')}</div>`).join('');
   for(const t of ['out','in'])$('#cats-'+t).innerHTML=S.cats[t].map((c,i)=>`<span class="chip"><i class="dot" style="background:${esc(c.c)}"></i>${esc(c.n)}<button class="x" data-rc="${t}:${i}" aria-label="Remover ${esc(c.n)}">×</button></span>`).join('');
 }
@@ -1262,7 +1274,7 @@ document.querySelectorAll('.addcat').forEach(f=>f.addEventListener('submit',e=>{
   S.cats[t].push({n,c:PALETTE[S.cats[t].length%PALETTE.length]});inp.value='';save();render();
 }));
 
-const backup=()=>{const {syn,emailDirty,keyWrap,...rest}=S;return JSON.stringify({app:'financas',...rest,lojas:Object.values(L.rows).filter(r=>!r.del)},null,1)};
+const backup=()=>{const {syn,emailDirty,keyWrap,push,duoSeen,...rest}=S;return JSON.stringify({app:'financas',...rest,lojas:Object.values(L.rows).filter(r=>!r.del)},null,1)};
 function download(name,text,type){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Não foi possível descarregar. Usa “Copiar”.')}
 }
@@ -1421,8 +1433,9 @@ function renderDuo(){if(!me)return;const n=duoNet(),pt=partner(),divs=casaL('div
     <h2>Atividade</h2>${feedHtml()}
     ${divs.length?`<h2>Últimas despesas a meias</h2><div class="kv">${divs.map(r=>`<div><span>${esc(dOf(r.d.date).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}))} · ${esc(r.d.m||r.d.note||r.d.cat)} · ${esc(pName(r.d.p))}</span><b>${money(r.d.amt)}</b></div>`).join('')}</div>`:''}`;
   S.duoSeen=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function renderDuoCard(){const el=$('#duo-card');if(!me||!S.syn){el.innerHTML='';return}
+function renderDuoCard(){const el=$('#duo-card');if(!me||!S.syn){el.innerHTML='';setBadge(0);return}
   const n=duoNet(),pt=partner(),g=goals()[0],news=Object.values(C.rows).filter(r=>!r.del&&r.t!=='reac'&&r.d.p===pt.id&&(r.ca||'')>(S.duoSeen||'')).length;
+  setBadge(news);
   el.innerHTML=`<button type="button" class="duoc" id="duo-open"><span class="avs">${avSpan(me)}${avSpan(pt)}</span><span style="flex:1;min-width:0"><b>${n===0?'A dois · estão quites':n>0?pt.n+' deve-te '+money(n):'Deves '+money(-n)+' a '+pt.n}</b><small>${g?esc((g.d.e||'🎯')+' '+g.d.n)+': '+Math.round(g.d.alvo?g.tot/g.d.alvo*100:0)+'%':'Objetivos, despesas a meias e atividade'}${news?' · '+news+' '+(news>1?'novidades':'novidade'):''}</small></span>${news?'<i class="dot2"></i>':''}<span style="color:var(--mut);font-size:22px">›</span></button>`}
 document.addEventListener('click',e=>{if(e.target.closest('#duo-open')){renderDuo();$('#duo').showModal();renderDuoCard()}});
 $('#duo-x').addEventListener('click',()=>$('#duo').close());
@@ -1466,6 +1479,47 @@ async function syncCasa(sb){
       C.rows[k]={t:r.tipo,id:r.id,d:r.dados,del:!!r.apagado,ca:r.created_at};ch=true}
     if(data.length<500)break}
   if(ch||C.miss){delete C.miss;saveC()}return ch}
+/* ---------- notificações ---------- */
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ub64u=t=>unb64(t.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((t.length+3)%4));
+function renderNt(){const sp=S.push;let note='',can=false;
+  if(!pushOk())note=standalone()?'Este telemóvel não suporta notificações. É preciso iOS 16.4 ou mais recente.':'Para receberes notificações, abre a app pelo ícone no ecrã principal (no Safari: Partilhar → Adicionar ao ecrã principal).';
+  else if(!S.syn)note='Para ligar as notificações, entra primeiro no servidor (mais abaixo).';
+  else if(Notification.permission==='denied')note='As notificações estão bloqueadas. Ativa-as em Definições do iPhone → Notificações → Finanças.';
+  else{can=true;note=sp?'Ligadas neste telemóvel.':'Lembrete à noite, avisos de orçamento e novidades do “A dois”.'}
+  $('#nt-note').textContent=note;$('#nt-on').hidden=!can||!!sp;$('#nt-opts').hidden=!can||!sp;
+  $('#nt-atvt').textContent='Novidades de '+partner().n;
+  if(sp){$('#nt-lem').value=sp.lem||'';$('#nt-orc').checked=sp.orc!==false;$('#nt-atv').checked=sp.atv!==false}}
+const fnErr=e=>/not found|404|Failed to send|FunctionsRelayError|FunctionsFetchError/i.test(String(e&&(e.message||e.name)||e))?'Falta instalar a função “avisos” no Supabase.':errPt(e);
+async function ntSave(){const sp=S.push,sb=sbFor(me.id);
+  const {error}=await sb.from('avisos_subs').upsert({endpoint:sp.endpoint,p256dh:sp.p256dh,auth:sp.auth,lembrete:sp.lem||null,orcamento:sp.orc!==false,atividade:sp.atv!==false},{onConflict:'endpoint'});
+  if(error)throw error}
+$('#nt-on').addEventListener('click',async()=>{const b=$('#nt-on');b.disabled=true;
+  try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Sem autorização, não dá para enviar notificações');renderNt();return}
+    const sb=sbFor(me.id),{data,error}=await sb.functions.invoke('avisos',{body:{acao:'chave'}});if(error||!data||!data.chave)throw error||new Error('Failed to send');
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64u(data.chave)});
+    const j=sub.toJSON();S.push={endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,lem:'21:30',orc:true,atv:true};
+    await ntSave();save();renderNt();hap();toast('Notificações ligadas. Lembrete às 21:30, podes mudar a hora.')}
+  catch(e){console.info('avisos',e);delete S.push;toast(/RLS|row-level|violates/i.test(String(e&&e.message))?'Neste telemóvel as notificações já estão ligadas para o outro perfil':'Não foi possível ligar: '+fnErr(e))}
+  finally{b.disabled=false}});
+['#nt-lem','#nt-orc','#nt-atv'].forEach(q=>$(q).addEventListener('change',async()=>{if(!S.push)return;
+  Object.assign(S.push,{lem:$('#nt-lem').value,orc:$('#nt-orc').checked,atv:$('#nt-atv').checked});save();
+  try{await ntSave();toast('Guardado')}catch(e){toast('Não foi possível guardar: '+errPt(e))}}));
+$('#nt-test').addEventListener('click',async()=>{try{const {data,error}=await sbFor(me.id).functions.invoke('avisos',{body:{acao:'teste'}});if(error)throw error;
+  toast(data&&data.enviados?'Enviada. Deve chegar daqui a uns segundos.':'O servidor não encontrou este telemóvel. Desliga e volta a ligar.')}catch(e){toast(fnErr(e))}});
+$('#nt-off').addEventListener('click',async()=>{const sp=S.push;if(!sp)return;
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  try{await sbFor(me.id).from('avisos_subs').delete().eq('endpoint',sp.endpoint)}catch(e){}
+  delete S.push;save();renderNt();toast('Notificações desligadas neste telemóvel')});
+/* abrir a partir de uma notificação */
+let navWant='';
+function applyNav(){if(!me||!navWant||document.querySelector('dialog[open]'))return;const q=navWant;navWant='';
+  if(q.includes('add=1'))openSheet();else if(q.includes('duo=1')&&S.syn){renderDuo();$('#duo').showModal()}else if(q.includes('orc=1')){view='orc';render()}}
+if(location.search){navWant=location.search;try{history.replaceState(null,'',location.pathname)}catch(e){}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.nav){navWant=new URL(e.data.nav).search;applyNav()}});
+function setBadge(n){try{if(n&&navigator.setAppBadge)navigator.setAppBadge(n);else if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}}
 /* ---------- gestos ---------- */
 function dupTx(x){const n={...x,id:uid(),date:today(),ts:Date.now(),f:0};delete n.pd;delete n.ex;S.tx.push(n);save();render();hap();
   toast('Duplicado para hoje: '+money(x.amt),()=>{const i=S.tx.findIndex(y=>y.id===n.id);if(i>=0){S.tx.splice(i,1);save();render()}})}
@@ -1869,7 +1923,7 @@ function unlock(p){
   cur=today().slice(0,7);view='resumo';filt='all';$('#q').value='';
   document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='all'));
   $('#lock').hidden=true;document.body.classList.remove('locked');render();window.scrollTo(0,0);
-  afterUnlock();
+  afterUnlock();setTimeout(applyNav,300);
 }
 async function pinDone(){
   if(mode==='enter'||mode==='old'){

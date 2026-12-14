@@ -25,16 +25,27 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Sincronização (`doSync`): compara cada movimento com o último estado enviado (`S.syn.tx`), envia as diferenças (`upsert`, apagados com `deleted=true`) e recebe as alterações por `updated_at`. As definições (orçamentos, categorias) vão na tabela `settings`.
 - Fotos encriptadas no telemóvel com AES-GCM antes de irem para o bucket `faturas` (`<uid>/<id>/<n>.bin`). A chave fica em `profiles.photo_key`, embrulhada com uma chave derivada da palavra-passe (PBKDF2). Mudar a palavra-passe volta a embrulhá-la.
 - Nome e foto de perfil (Definições → Perfil): guardados no perfil local (`financas.perfis`, campos `n` e `img`) e em `S.logos.__me`, para irem com a sincronização das definições. O nome também vai para `profiles.name` (usado no email).
-- Lojas partilhadas (`supabase/05_lojas_partilhadas.sql`): tabela `stores` (chave = nome) que as duas contas leem e escrevem (regra `na_casa()`, contas da tabela `casa`).
+- Lojas partilhadas (`supabase/05_casa_partilhada.sql`): tabela `stores` (chave = nome) que as duas contas leem e escrevem (regra `na_casa()`, contas da tabela `casa`).
   No telemóvel ficam em `localStorage` `financas.lojas` (`rows`, `pull`, `dirty`), comum aos dois perfis. `syncStores` dentro do `doSync`; realtime em `stores` acorda a sincronização no outro telemóvel.
   Lojas que vêm com a app (`MERCH`/`BUILTIN`) só podem ter a foto trocada; as novas têm grupo, categoria, foto e podem ser apagadas (`deleted=true`).
   `adopt()` passa as antigas `S.merch`/`S.logos` para aqui. Se a tabela não existir, a app ignora e tenta de 5 em 5 minutos.
+- "A dois" (mesmo SQL 05): tabela `partilha` (chave `tipo`+`id`; tipos `div` despesa a meias, `acerto`, `meta` objetivo, `contrib`, `reac` reação; `dados.p` = perfil `joao`/`ines`).
+  No telemóvel em `localStorage` `financas.casa`; `syncCasa` dentro do `doSync`; `syncDivs` mantém as despesas a meias iguais ao movimento. Realtime também em `partilha`.
+- Despesas/receitas fixas: guardadas em `S.logos.__rec` (vão com as definições). Lançadas por `runRecs()` com id `rc-<rec>-<AAAA-MM>` (o mesmo id em todos os telemóveis, para não duplicar).
+- Face ID: WebAuthn local (passkey da plataforma), id da credencial em `financas.perfis` (`fid`). Só substitui o PIN neste telemóvel.
+- Haptics: `hap()` usa o truque do `<input type=checkbox switch>` (iOS 18). Gestos por touch events (deslizar movimentos, cartão do saldo, folhas, puxar para sincronizar).
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
 
 ## Relatório semanal por email (a funcionar)
 - Edge Function `supabase/functions/relatorio-semanal`, a enviar pela Brevo (segredos `BREVO_API_KEY` e `SENDER_EMAIL`; o Mailjet só é usado se existirem `MAILJET_API_KEY` e `MAILJET_SECRET_KEY`).
 - Agendada por `supabase/04_agendamento.sql` (pg_cron, domingo 20:00 UTC). Só envia a perfis com `report_email`.
 - Testar: `select public.enviar_relatorios();` no SQL Editor e ver a resposta em `net._http_response`.
+
+## Notificações (web push)
+- Edge Function `supabase/functions/avisos` (instalar com "Verify JWT" desligado: a função verifica o segredo do cron ou o token do utilizador).
+  Gera as chaves VAPID na primeira chamada e guarda-as em `avisos_chaves`. Encriptação RFC 8291 feita à mão com WebCrypto.
+- De 5 em 5 minutos (pg_cron `avisos`, em `05_casa_partilhada.sql`): lembrete à noite (hora em `avisos_subs.lembrete`, hora de Lisboa), orçamentos a 80%/100% (uma vez por mês e categoria, em `avisos_estado.enviados`) e novidades da tabela `partilha` criadas pela outra pessoa.
+- `sw.js` mostra o aviso e abre a app com `?add=1`, `?duo=1` ou `?orc=1`.
 
 ## Testar
 Servir a pasta (`python3 -m http.server`) e usar o Playwright com o iPhone emulado. Para a sincronização, usar um Supabase falso

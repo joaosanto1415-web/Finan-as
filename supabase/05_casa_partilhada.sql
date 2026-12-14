@@ -1,4 +1,5 @@
 -- Coisas partilhadas entre as duas contas (João e Inês): lojas, despesas a meias, acertos, objetivos e reações.
+-- E as notificações no telemóvel (tabelas e agendamento de 5 em 5 minutos).
 -- Pode ser corrido mais do que uma vez sem estragar nada.
 
 -- Quem é da casa: as contas que existem agora
@@ -74,5 +75,44 @@ do $$ begin
   alter publication supabase_realtime add table public.partilha;
 exception when duplicate_object then null;
 end $$;
+
+-- Notificações: os telemóveis que pediram avisos (cada pessoa só vê os seus)
+create table if not exists public.avisos_subs (
+  endpoint text primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  lembrete text check (lembrete is null or lembrete ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  orcamento boolean not null default true,
+  atividade boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table public.avisos_subs enable row level security;
+drop policy if exists avisos_meus on public.avisos_subs;
+create policy avisos_meus on public.avisos_subs for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+grant select, insert, update, delete on public.avisos_subs to authenticated;
+
+-- Só o servidor: chaves dos avisos e o que já foi avisado
+create table if not exists public.avisos_chaves (id int primary key default 1 check (id = 1), publica text not null, privada jsonb not null);
+create table if not exists public.avisos_estado (user_id uuid primary key references auth.users on delete cascade, ultimo timestamptz, enviados jsonb not null default '{}');
+alter table public.avisos_chaves enable row level security;
+alter table public.avisos_estado enable row level security;
+revoke all on public.avisos_chaves, public.avisos_estado from anon, authenticated;
+grant all on public.avisos_subs, public.avisos_chaves, public.avisos_estado to service_role;
+grant select on public.partilha, public.settings to service_role;
+
+-- De 5 em 5 minutos, a função "avisos" vê se há algo a avisar
+create or replace function public.correr_avisos() returns bigint
+language sql security definer set search_path = '' as $$
+  select net.http_post(
+    url := 'https://qfixbyovfbatmnlnmpgw.supabase.co/functions/v1/avisos',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000)
+$$;
+revoke all on function public.correr_avisos() from public, anon, authenticated;
+select cron.schedule('avisos', '*/5 * * * *', 'select public.correr_avisos()');
 
 select 'Casa partilhada pronta' as resultado, (select count(*) from public.casa) as contas_da_casa;
