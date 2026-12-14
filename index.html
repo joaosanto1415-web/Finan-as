@@ -1491,6 +1491,8 @@ function renderNt(){const sp=S.push;let note='',can=false;
   $('#nt-note').textContent=note;$('#nt-on').hidden=!can||!!sp;$('#nt-opts').hidden=!can||!sp;
   $('#nt-atvt').textContent='Novidades de '+partner().n;
   if(sp){$('#nt-lem').value=sp.lem||'';$('#nt-orc').checked=sp.orc!==false;$('#nt-atv').checked=sp.atv!==false}}
+async function callAvisos(o){const sb=sbFor(me.id);let r=await sb.functions.invoke('AVISOS',o);
+  if(r.error&&r.error.context&&r.error.context.status===404)r=await sb.functions.invoke('avisos',o);return r}
 async function fnDetail(e){try{const r=e&&e.context;if(r&&typeof r.status==='number'){let t='';try{t=await r.clone().text()}catch(x){}
   const j=(()=>{try{return JSON.parse(t)}catch(x){return null}})();return ' [código '+r.status+(j&&(j.erro||j.msg||j.message)?': '+(j.erro||j.msg||j.message):t?': '+t.slice(0,140):'')+']'}}catch(x){}return ''}
 const fnErr=e=>/not found|404|Failed to send|FunctionsRelayError|FunctionsFetchError/i.test(String(e&&(e.message||e.name)||e))?'Falta instalar a função “avisos” no Supabase.':errPt(e);
@@ -1499,7 +1501,7 @@ async function ntSave(){const sp=S.push,sb=sbFor(me.id);
   if(error)throw error}
 $('#nt-on').addEventListener('click',async()=>{const b=$('#nt-on');b.disabled=true;
   try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Sem autorização, não dá para enviar notificações');renderNt();return}
-    const sb=sbFor(me.id),{data,error}=await sb.functions.invoke('avisos',{body:{acao:'chave'}});if(error||!data||!data.chave)throw error||new Error('Failed to send');
+    const sb=sbFor(me.id),{data,error}=await callAvisos({body:{acao:'chave'}});if(error||!data||!data.chave)throw error||new Error('Failed to send');
     const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64u(data.chave)});
     const j=sub.toJSON();S.push={endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,lem:'21:30',orc:true,atv:true};
@@ -1509,7 +1511,7 @@ $('#nt-on').addEventListener('click',async()=>{const b=$('#nt-on');b.disabled=tr
 ['#nt-lem','#nt-orc','#nt-atv'].forEach(q=>$(q).addEventListener('change',async()=>{if(!S.push)return;
   Object.assign(S.push,{lem:$('#nt-lem').value,orc:$('#nt-orc').checked,atv:$('#nt-atv').checked});save();
   try{await ntSave();toast('Guardado')}catch(e){toast('Não foi possível guardar: '+errPt(e))}}));
-$('#nt-test').addEventListener('click',async()=>{try{const {data,error}=await sbFor(me.id).functions.invoke('avisos',{body:{acao:'teste'}});if(error)throw error;
+$('#nt-test').addEventListener('click',async()=>{try{const {data,error}=await callAvisos({body:{acao:'teste'}});if(error)throw error;
   toast(data&&data.enviados?'Enviada. Deve chegar daqui a uns segundos.':'O servidor não encontrou este telemóvel. Desliga e volta a ligar.')}catch(e){toast(fnErr(e)+await fnDetail(e))}});
 $('#nt-off').addEventListener('click',async()=>{const sp=S.push;if(!sp)return;
   try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}

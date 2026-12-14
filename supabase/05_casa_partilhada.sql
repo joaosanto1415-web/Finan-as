@@ -102,11 +102,11 @@ revoke all on public.avisos_chaves, public.avisos_estado from anon, authenticate
 grant all on public.avisos_subs, public.avisos_chaves, public.avisos_estado to service_role;
 grant select on public.partilha, public.settings to service_role;
 
--- De 5 em 5 minutos, a função "avisos" vê se há algo a avisar
+-- De 5 em 5 minutos, a função "avisos" vê se há algo a avisar (no Supabase ficou com o endereço AVISOS, em maiúsculas)
 create or replace function public.correr_avisos() returns bigint
 language sql security definer set search_path = '' as $$
   select net.http_post(
-    url := 'https://qfixbyovfbatmnlnmpgw.supabase.co/functions/v1/avisos',
+    url := 'https://qfixbyovfbatmnlnmpgw.supabase.co/functions/v1/AVISOS',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
     body := '{}'::jsonb,

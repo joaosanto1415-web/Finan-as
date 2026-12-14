@@ -42,7 +42,7 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Testar: `select public.enviar_relatorios();` no SQL Editor e ver a resposta em `net._http_response`.
 
 ## Notificações (web push)
-- Edge Function `supabase/functions/avisos` (instalar com "Verify JWT" desligado: a função verifica o segredo do cron ou o token do utilizador).
+- Edge Function `supabase/functions/avisos`, no Supabase com o endereço `AVISOS` (maiúsculas; a app tenta `AVISOS` e depois `avisos`). Instalar com "Verify JWT" desligado: a função verifica o segredo do cron ou o token do utilizador).
   Gera as chaves VAPID na primeira chamada e guarda-as em `avisos_chaves`. Encriptação RFC 8291 feita à mão com WebCrypto.
 - De 5 em 5 minutos (pg_cron `avisos`, em `05_casa_partilhada.sql`): lembrete à noite (hora em `avisos_subs.lembrete`, hora de Lisboa), orçamentos a 80%/100% (uma vez por mês e categoria, em `avisos_estado.enviados`) e novidades da tabela `partilha` criadas pela outra pessoa.
 - `sw.js` mostra o aviso e abre a app com `?add=1`, `?duo=1` ou `?orc=1`.
