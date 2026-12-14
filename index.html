@@ -370,6 +370,32 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
 dialog>form::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin:-8px auto 10px}
 #sheet>form::before{position:relative;z-index:1;margin-bottom:-5px;background:rgba(255,255,255,.4)}
 @media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+.insc{background:var(--card);border-radius:18px;padding:14px 16px;margin:10px 0 4px}
+.insc .fc{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.insc .fc small{color:var(--mut);font-size:13px}
+.insc .fc b{font:400 26px/1.1 "Libre Caslon Text",Georgia,serif}
+.insc .fc b.neg{color:var(--red)}
+.insc p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.insc ul{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:8px}
+.insc li{display:flex;gap:10px;align-items:center;font-size:14px}
+.insc li i{flex:none;width:28px;height:28px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700}
+.insc li i.up{background:#fde8e6;color:#b3261e}.insc li i.dn{background:#e3f4ea;color:#1f7a45}.insc li i.nt{background:#e6eef7;color:#3567b5}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal span{font-size:11px;color:var(--mut);text-align:center;padding-bottom:2px}
+.cal button{aspect-ratio:1;border:0;border-radius:10px;background:var(--card);font-size:13px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;position:relative}
+.cal button small{font-size:9px;opacity:.85}
+.cal button.td{box-shadow:inset 0 0 0 2px #ffd84a}
+.cal button:disabled{opacity:.35}
+.calleg{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:12px;color:var(--mut);margin-top:6px}
+.calleg i{width:14px;height:14px;border-radius:4px}
+.dayf{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:14px;padding:8px 8px 8px 14px;margin:8px 0}
+.dayf button{border:0;background:var(--bg);border-radius:10px;height:34px;padding:0 12px;font-weight:600}
+.celc{position:relative;overflow:hidden;border-radius:18px;padding:16px;margin-bottom:8px;background:linear-gradient(135deg,#ffd84a,#ffb347);color:#14161a}
+.celc b{display:block;font-size:17px}.celc span{font-size:14px}
+.celc button{position:absolute;right:8px;top:8px;border:0;background:rgba(0,0,0,.08);width:32px;height:32px;border-radius:16px;font-size:18px}
+.stk{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;margin-top:8px}
+.stk em{font-style:normal;font-size:28px}.stk b{display:block}.stk small{color:var(--mut)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 .kv{background:var(--card);border-radius:16px;padding:4px 14px;margin-top:6px}
 .kv div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
 .kv div:last-child{border-bottom:0}
@@ -405,13 +431,17 @@ dialog>form::before{content:"";display:block;width:38px;height:5px;border-radius
 
   <section id="v-resumo">
     <div class="qa"><button id="qa-out"><i><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i>Despesa</button><button id="qa-in"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i>Receita</button><button id="qa-cam"><i><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>Fatura</button><button id="rep-open"><i><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z M15 2v5h5 M9 12h8 M9 16h5"/></svg></i>Relatório</button><button id="wr-open"><i><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9.3l-4.5 3.9L17 19l-5-3.1L7 19l1.5-5.8L4 9.3l5.8-.7z"/></svg></i>Histórias</button></div>
+    <div id="celeb"></div>
     <div id="repcard"></div>
     <div id="wrcard"></div>
+    <div id="ins"></div>
     <h2>Despesas por categoria</h2>
     <div id="donut"></div>
     <div id="bycat"></div>
     <h2>Onde gastas mais</h2>
     <div id="bym"></div>
+    <h2>Calendário de gastos</h2>
+    <div id="cal"></div>
     <h2>Últimos 6 meses</h2>
     <div class="seg" id="mseg"><button data-k="out" aria-pressed="true">Despesas</button><button data-k="in" aria-pressed="false">Receitas</button></div>
     <div class="vb" id="months"></div>
@@ -429,10 +459,12 @@ dialog>form::before{content:"";display:block;width:38px;height:5px;border-radius
         <button data-f="in" aria-pressed="false">Receitas</button>
       </div>
     </div>
+    <div id="dayf"></div>
     <div class="list" id="txlist"></div>
   </section>
 
   <section id="v-orc" hidden>
+    <div id="streak"></div>
     <h2>Orçamento mensal</h2>
     <p class="note">Define um limite por categoria. A barra fica vermelha quando passas o limite neste mês. Deixa vazio para não ter limite.</p>
     <div id="buds"></div>
@@ -830,7 +862,61 @@ function renderHead(){
   const ex=S.tx.some(x=>x.ex);
   $('#exbar').innerHTML=ex?'<div class="banner"><span>Estás a ver dados de exemplo.</span><button id="clrex">Apagar exemplos</button></div>':'';
 }
+const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
+const isFix=x=>x.id.startsWith('rc-');
+function pendingRecs(m){const td=today(),out={in:0,out:0};if(m!==td.slice(0,7))return out;
+  for(const r of recs())if(r.on&&!r.done.includes(m)&&m>=r.from){const d=m+'-'+pad(Math.min(r.day,daysIn(m)));if(d>td)out[r.t]+=r.amt}return out}
+function insights(m){
+  const td=today(),isCur=m===td.slice(0,7),N=daysIn(m),dd=isCur?+td.slice(8,10):N,l=inMonth(m),R={};
+  if(isCur){const pr=pendingRecs(m),inc=l.filter(x=>x.t==='in').reduce((a,x)=>a+x.amt,0)+pr.in;
+    const big=x=>isFix(x)||x.amt>=15000,fix=l.filter(x=>x.t==='out'&&big(x)).reduce((a,x)=>a+x.amt,0)+pr.out,vr=l.filter(x=>x.t==='out'&&!big(x)).reduce((a,x)=>a+x.amt,0);
+    const pv=[1,2,3].map(k=>shiftYm(m,-k)).filter(pm=>inMonth(pm).some(x=>x.t==='out'));
+    let rate=vr/dd;if(pv.length){const pd=pv.reduce((a,pm)=>a+inMonth(pm).filter(x=>x.t==='out'&&!big(x)).reduce((b2,x)=>b2+x.amt,0)/daysIn(pm),0)/pv.length;rate=dd<7?pd:(rate+pd)/2}
+    const out=Math.round(fix+vr+rate*(N-dd));R.fc={out,bal:inc-out,left:N-dd}}
+  const prev=[1,2,3].map(k=>shiftYm(m,-k)).filter(pm=>inMonth(pm).length);
+  if(prev.length){const cut=(pm)=>inMonth(pm).filter(x=>x.t==='out'&&(!isCur||+x.date.slice(8,10)<=dd));const avg={},now={};
+    for(const pm of prev)for(const x of cut(pm))avg[x.cat]=(avg[x.cat]||0)+x.amt/prev.length;
+    for(const x of l)if(x.t==='out')now[x.cat]=(now[x.cat]||0)+x.amt;
+    R.cmp=[...new Set([...Object.keys(avg),...Object.keys(now)])].map(c=>({c,a:avg[c]||0,n:now[c]||0})).filter(o=>Math.abs(o.n-o.a)>=1000&&o.a>0&&Math.abs(o.n-o.a)/o.a>=.2).sort((p,q)=>Math.abs(q.n-q.a)-Math.abs(p.n-p.a)).slice(0,2)}
+  const since=ymd(addD(dOf(td),-90)),wd=[0,0,0,0,0,0,0];let any=0;
+  for(const x of S.tx)if(x.t==='out'&&!isFix(x)&&x.date>=since&&x.date<=td){wd[(dOf(x.date).getDay()+6)%7]+=x.amt;any++}
+  if(any>=10){const t=wd.reduce((a,v)=>a+v,0),i=wd.indexOf(Math.max(...wd));if(wd[i]/t>.2)R.wd=['às segundas','às terças','às quartas','às quintas','às sextas','aos sábados','aos domingos'][i]}
+  return R}
+function renderIns(){const R=insights(cur);const li=[];
+  for(const o of R.cmp||[]){const up=o.n>o.a,pc=Math.round(Math.abs(o.n-o.a)/o.a*100);li.push(`<li><i class="${up?'up':'dn'}">${up?'↑':'↓'}</i><span><b>${esc(o.c)}</b>: ${up?'+':'−'}${pc}% do que é costume${cur===today().slice(0,7)?' até este dia':''} (${money(o.n)} vs ${money(Math.round(o.a))})</span></li>`)}
+  if(R.wd)li.push(`<li><i class="nt">◷</i><span>Nos últimos 3 meses gastas mais <b>${R.wd}</b></span></li>`);
+  if(!R.fc&&!li.length){$('#ins').innerHTML='';return}
+  $('#ins').innerHTML=`<div class="insc">${R.fc?`<div class="fc"><small>Previsão para o fim do mês</small><b class="${R.fc.bal<0?'neg':''}">${money(R.fc.bal)}</b></div><p>Ao ritmo atual, vais gastar cerca de ${money(R.fc.out)} este mês${R.fc.left?' (faltam '+R.fc.left+' dias)':''}. Inclui as despesas fixas que ainda vão entrar.</p>`:''}${li.length?`<ul>${li.join('')}</ul>`:''}</div>`}
+let dayF='';
+function renderCal(){const m=cur,N=daysIn(m),td=today(),off=(dOf(m+'-01').getDay()+6)%7,v={};
+  for(const x of inMonth(m))if(x.t==='out')v[+x.date.slice(8,10)]=(v[+x.date.slice(8,10)]||0)+x.amt;
+  const vals=Object.values(v).sort((a,b)=>a-b),cap=vals.length?vals[Math.floor(vals.length*.9)]||vals[vals.length-1]:1;
+  let h=['S','T','Q','Q','S','S','D'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(off).replace(/<i><\/i>/g,'<span></span>');
+  for(let d=1;d<=N;d++){const ds=m+'-'+pad(d),a=v[d]||0,k=a?Math.min(1,Math.sqrt(a/cap)):0;
+    const bg=a?`background:rgba(194,65,12,${(.15+k*.75).toFixed(2)});color:${k>.55?'#fff':'var(--ink)'}`:'';
+    h+=`<button type="button" data-day="${ds}" style="${bg}" class="${ds===td?'td':''}" ${ds>td?'disabled':''} aria-label="${d}: ${money(a)}">${d}${a?`<small>${Math.round(a/100)}€</small>`:''}</button>`}
+  $('#cal').innerHTML=`<div class="cal">${h}</div><div class="calleg">menos<i style="background:rgba(194,65,12,.2)"></i><i style="background:rgba(194,65,12,.55)"></i><i style="background:rgba(194,65,12,.9)"></i>mais · toca num dia</div>`}
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;dayF=b.dataset.day;view='movs';$('#q').value='';render();window.scrollTo(0,0)});
+$('#dayf').addEventListener('click',e=>{if(e.target.closest('button')){dayF='';renderMovs()}});
+/* orçamento: sequência de meses e celebração */
+function monthOk(m){const bs=Object.entries(S.budgets).filter(([,v])=>v>0);if(!bs.length)return null;const tb=bs.reduce((a,[,v])=>a+v,0),names=new Set(bs.map(([k])=>k));
+  const l=inMonth(m);if(!l.length)return null;return l.filter(x=>x.t==='out'&&names.has(x.cat)).reduce((a,x)=>a+x.amt,0)<=tb}
+function streak(){let n=0,m=shiftYm(today().slice(0,7),-1);while(n<36&&monthOk(m)===true){n++;m=shiftYm(m,-1)}return n}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('canvas');c.id='confetti';document.body.append(c);
+  const W=c.width=innerWidth*2,H=c.height=innerHeight*2,g=c.getContext('2d'),cols=['#ffd84a','#0b5d63','#e30613','#2f8f5b','#3567b5','#b83280'];
+  const ps=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*28,vy:-Math.random()*34-10,r:Math.random()*6.28,vr:(Math.random()-.5)*.4,s:10+Math.random()*12,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();(function f(t){g.clearRect(0,0,W,H);for(const p of ps){p.vy+=1.1;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}
+    if(t-t0<3200)requestAnimationFrame(f);else c.remove()})(t0);hap()}
+function renderCeleb(){const pm=shiftYm(today().slice(0,7),-1);
+  if(S.celebSeen===pm||monthOk(pm)!==true||cur!==today().slice(0,7)){$('#celeb').innerHTML='';return}
+  const n=streak();$('#celeb').innerHTML=`<div class="celc"><button type="button" id="celeb-x" aria-label="Fechar">×</button><b>Fechaste ${esc(monthName(pm))} dentro do orçamento! 🎉</b><span>${n>1?n+' meses seguidos. Continuem assim!':'Primeiro mês da sequência. Vamos ao segundo?'}</span></div>`;
+  if(!renderCeleb.done){renderCeleb.done=1;setTimeout(confetti,300)}}
+$('#celeb').addEventListener('click',e=>{if(e.target.closest('#celeb-x')){S.celebSeen=shiftYm(today().slice(0,7),-1);save();renderCeleb()}});
+function budgetNote(cat,before,after){const b=S.budgets[cat];if(!b)return '';
+  if(before<=b&&after>b)return ' Atenção: passaste o orçamento de '+cat+'.';
+  if(before<b*.8&&after>=b*.8)return ' Já usaste '+Math.round(after/b*100)+'% do orçamento de '+cat+'.';return ''}
 function renderResumo(){
+  renderCeleb();renderIns();renderCal();
   const lw=lastWeek(),lws=ymd(lw);
   if(S.repSeen!==lws&&S.tx.some(x=>x.date<=ymd(addD(lw,6)))){const r=report(lw);
     $('#repcard').innerHTML=`<button class="repc" id="rep-new"><b>O relatório da semana passada está pronto</b><span>${esc(weekLabel(lw))} · Gastaste ${money(r.tot)}</span></button>`}
@@ -866,12 +952,14 @@ function renderResumo(){
 }
 function renderMovs(){
   const q=$('#q').value.trim().toLowerCase();
-  let l=q?S.tx.filter(x=>((x.note||'')+' '+x.cat+' '+(x.m||'')).toLowerCase().includes(q)||money(x.amt).includes(q)):inMonth(cur);
+  let l=q?S.tx.filter(x=>((x.note||'')+' '+x.cat+' '+(x.m||'')).toLowerCase().includes(q)||money(x.amt).includes(q)):dayF?S.tx.filter(x=>x.date===dayF):inMonth(cur);
+  $('#dayf').innerHTML=dayF&&!q?`<div class="dayf"><span>Só ${esc(dOf(dayF).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}))}</span><button type="button">Ver o mês</button></div>`:'';
   if(filt!=='all')l=l.filter(x=>x.t===filt);
   $('#txlist').innerHTML=groupHtml([...l].sort(byDate));
 }
 function renderOrc(){
-  const l=inMonth(cur);let ts=0,tb=0;
+  const l=inMonth(cur);let ts=0,tb=0;const sk=streak();
+  $('#streak').innerHTML=sk?`<div class="stk"><em>🔥</em><span><b>${sk} ${sk>1?'meses seguidos':'mês'} dentro do orçamento</b><small>Conta os meses já fechados com o total gasto abaixo do total orçamentado</small></span></div>`:'';
   $('#buds').innerHTML=S.cats.out.map(c=>{
     const v=l.filter(x=>x.t==='out'&&x.cat===c.n).reduce((a,x)=>a+x.amt,0),b=S.budgets[c.n]||0,over=b&&v>b;
     ts+=v;if(b)tb+=b;
@@ -975,13 +1063,15 @@ $('#txf').addEventListener('submit',e=>{
   const amt=evalAmt($('#f-amt').value),date=$('#f-date').value||today();
   if(!(amt>0)){$('#f-err').textContent='Escreve um valor maior que zero.';$('#calc').hidden=false;return}
   const rec={t:fType,amt,cat:fCat,date,note:$('#f-note').value.trim(),m:fType==='out'?fM:''};
+  const catSum=()=>S.tx.filter(x=>x.t==='out'&&x.cat===fCat&&ymOf(x.date)===ymOf(date)).reduce((a,x)=>a+x.amt,0),before=catSum();
   const tid=editId||uid();rec.f=fPhotos.length;
   if(editId){const i=S.tx.findIndex(x=>x.id===editId);if(i>=0){const old=S.tx[i];S.tx[i]={...old,...rec};delete S.tx[i].ex}}
   else S.tx.push({id:tid,...rec,ts:Date.now()});
   if(fDirty){const t2=S.tx.find(x=>x.id===tid);if(t2)t2.pd=1;(fPhotos.length?idb.set(pk(tid),fPhotos):idb.del(pk(tid))).then(()=>schedSync(),()=>toast('Não foi possível guardar a foto da fatura'))}
   let fx='';if(!editId&&$('#f-rep').checked){recs().push({id:uid(),t:fType,amt,cat:fCat,m:rec.m,note:rec.note,day:+date.slice(8,10),from:ymOf(date),done:[ymOf(date)],on:true});fx=' e repetida todos os meses'}
   save();$('#sheet').close();cur=ymOf(date);render();hap();
-  toast(editId?'Movimento atualizado':(fType==='in'?'Receita':'Despesa')+' de '+money(amt)+' guardada'+fx);
+  const bn=fType==='out'?budgetNote(fCat,before,catSum()):'';
+  toast((editId?'Movimento atualizado.':(fType==='in'?'Receita':'Despesa')+' de '+money(amt)+' guardada'+fx+'.')+bn);
 });
 function delTx(id){
   const i=S.tx.findIndex(x=>x.id===id);if(i<0)return;
@@ -1078,9 +1168,9 @@ $('#st-del').addEventListener('click',async()=>{const n=stN,r=L.rows[n];if(!r)re
   putStore(Object.assign({},r,{del:true,logo:''}));$('#st').close();render();
   toast('Loja '+n+' apagada',()=>{putStore(Object.assign({},r,{del:false}));render()});
 });
-$('#prev').addEventListener('click',()=>{cur=shiftYm(cur,-1);render()});
-$('#next').addEventListener('click',()=>{cur=shiftYm(cur,1);render()});
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){view=b.dataset.v;render();window.scrollTo(0,0)}});
+$('#prev').addEventListener('click',()=>{cur=shiftYm(cur,-1);dayF='';render()});
+$('#next').addEventListener('click',()=>{cur=shiftYm(cur,1);dayF='';render()});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){view=b.dataset.v;dayF='';render();window.scrollTo(0,0)}});
 $('#q').addEventListener('input',renderMovs);
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMovs()});
 
