@@ -1,4 +1,5 @@
--- Lojas partilhadas: as lojas novas e os logótipos ficam iguais nas duas contas (João e Inês)
+-- Coisas partilhadas entre as duas contas (João e Inês): lojas, despesas a meias, acertos, objetivos e reações.
+-- Pode ser corrido mais do que uma vez sem estragar nada.
 
 -- Quem é da casa: as contas que existem agora
 create table if not exists public.casa (
@@ -40,10 +41,38 @@ create policy lojas_criar on public.stores for insert to authenticated with chec
 create policy lojas_mudar on public.stores for update to authenticated using ((select public.na_casa())) with check ((select public.na_casa()));
 grant select, insert, update on public.stores to authenticated;
 
--- Avisar logo o outro telemóvel quando uma loja muda
+-- Despesas a meias, acertos de contas, objetivos, contribuições e reações
+create table if not exists public.partilha (
+  tipo text not null check (tipo in ('div','acerto','meta','contrib','reac')),
+  id text not null check (char_length(id) between 1 and 120),
+  dados jsonb not null default '{}' check (pg_column_size(dados) < 20000),
+  apagado boolean not null default false,
+  autor uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (tipo, id)
+);
+drop trigger if exists t_partilha on public.partilha;
+create trigger t_partilha before update on public.partilha for each row execute function public.touch_updated_at();
+create index if not exists partilha_updated on public.partilha (updated_at);
+
+alter table public.partilha enable row level security;
+drop policy if exists partilha_ver on public.partilha;
+drop policy if exists partilha_criar on public.partilha;
+drop policy if exists partilha_mudar on public.partilha;
+create policy partilha_ver on public.partilha for select to authenticated using ((select public.na_casa()));
+create policy partilha_criar on public.partilha for insert to authenticated with check ((select public.na_casa()));
+create policy partilha_mudar on public.partilha for update to authenticated using ((select public.na_casa())) with check ((select public.na_casa()));
+grant select, insert, update on public.partilha to authenticated;
+
+-- Avisar logo o outro telemóvel quando algo muda
 do $$ begin
   alter publication supabase_realtime add table public.stores;
 exception when duplicate_object then null;
 end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.partilha;
+exception when duplicate_object then null;
+end $$;
 
-select 'Lojas partilhadas prontas' as resultado, (select count(*) from public.casa) as contas_da_casa;
+select 'Casa partilhada pronta' as resultado, (select count(*) from public.casa) as contas_da_casa;
