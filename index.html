@@ -1065,7 +1065,7 @@ function render(){
 let toastT;
 function toast(msg,undo){
   $('#toast-t').textContent=msg;const b=$('#toast-b');b.hidden=!undo;b.onclick=()=>{undo();hide()};
-  $('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(hide,5000);
+  $('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(hide,Math.min(12000,4000+msg.length*45));
   function hide(){$('#toast').hidden=true}
 }
 function ask(msg,ok){
@@ -1491,6 +1491,8 @@ function renderNt(){const sp=S.push;let note='',can=false;
   $('#nt-note').textContent=note;$('#nt-on').hidden=!can||!!sp;$('#nt-opts').hidden=!can||!sp;
   $('#nt-atvt').textContent='Novidades de '+partner().n;
   if(sp){$('#nt-lem').value=sp.lem||'';$('#nt-orc').checked=sp.orc!==false;$('#nt-atv').checked=sp.atv!==false}}
+async function fnDetail(e){try{const r=e&&e.context;if(r&&typeof r.status==='number'){let t='';try{t=await r.clone().text()}catch(x){}
+  const j=(()=>{try{return JSON.parse(t)}catch(x){return null}})();return ' [código '+r.status+(j&&(j.erro||j.msg||j.message)?': '+(j.erro||j.msg||j.message):t?': '+t.slice(0,140):'')+']'}}catch(x){}return ''}
 const fnErr=e=>/not found|404|Failed to send|FunctionsRelayError|FunctionsFetchError/i.test(String(e&&(e.message||e.name)||e))?'Falta instalar a função “avisos” no Supabase.':errPt(e);
 async function ntSave(){const sp=S.push,sb=sbFor(me.id);
   const {error}=await sb.from('avisos_subs').upsert({endpoint:sp.endpoint,p256dh:sp.p256dh,auth:sp.auth,lembrete:sp.lem||null,orcamento:sp.orc!==false,atividade:sp.atv!==false},{onConflict:'endpoint'});
@@ -1502,13 +1504,13 @@ $('#nt-on').addEventListener('click',async()=>{const b=$('#nt-on');b.disabled=tr
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64u(data.chave)});
     const j=sub.toJSON();S.push={endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,lem:'21:30',orc:true,atv:true};
     await ntSave();save();renderNt();hap();toast('Notificações ligadas. Lembrete às 21:30, podes mudar a hora.')}
-  catch(e){console.info('avisos',e);delete S.push;toast(/RLS|row-level|violates/i.test(String(e&&e.message))?'Neste telemóvel as notificações já estão ligadas para o outro perfil':'Não foi possível ligar: '+fnErr(e))}
+  catch(e){console.info('avisos',e);delete S.push;const det=await fnDetail(e);toast(/RLS|row-level|violates/i.test(String(e&&e.message))?'Neste telemóvel as notificações já estão ligadas para o outro perfil':'Não foi possível ligar: '+(det?'a função avisos respondeu com erro'+det:fnErr(e)))}
   finally{b.disabled=false}});
 ['#nt-lem','#nt-orc','#nt-atv'].forEach(q=>$(q).addEventListener('change',async()=>{if(!S.push)return;
   Object.assign(S.push,{lem:$('#nt-lem').value,orc:$('#nt-orc').checked,atv:$('#nt-atv').checked});save();
   try{await ntSave();toast('Guardado')}catch(e){toast('Não foi possível guardar: '+errPt(e))}}));
 $('#nt-test').addEventListener('click',async()=>{try{const {data,error}=await sbFor(me.id).functions.invoke('avisos',{body:{acao:'teste'}});if(error)throw error;
-  toast(data&&data.enviados?'Enviada. Deve chegar daqui a uns segundos.':'O servidor não encontrou este telemóvel. Desliga e volta a ligar.')}catch(e){toast(fnErr(e))}});
+  toast(data&&data.enviados?'Enviada. Deve chegar daqui a uns segundos.':'O servidor não encontrou este telemóvel. Desliga e volta a ligar.')}catch(e){toast(fnErr(e)+await fnDetail(e))}});
 $('#nt-off').addEventListener('click',async()=>{const sp=S.push;if(!sp)return;
   try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
   try{await sbFor(me.id).from('avisos_subs').delete().eq('endpoint',sp.endpoint)}catch(e){}

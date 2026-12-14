@@ -65,11 +65,14 @@ const lisboa = () => {
 };
 
 async function chavesDe(sb: any) {
-  const { data } = await sb.from("avisos_chaves").select("*").eq("id", 1).maybeSingle();
+  const { data, error } = await sb.from("avisos_chaves").select("*").eq("id", 1).maybeSingle();
+  if (error) throw new Error("Tabela avisos_chaves: " + error.message + " (correste o SQL 05?)");
   if (data) return data;
   const k = await novasChaves();
-  await sb.from("avisos_chaves").upsert({ id: 1, ...k }, { onConflict: "id", ignoreDuplicates: true });
-  const { data: d2 } = await sb.from("avisos_chaves").select("*").eq("id", 1).single();
+  const { error: e1 } = await sb.from("avisos_chaves").upsert({ id: 1, ...k }, { onConflict: "id", ignoreDuplicates: true });
+  if (e1) throw new Error("Não consegui guardar as chaves: " + e1.message);
+  const { data: d2, error: e2 } = await sb.from("avisos_chaves").select("*").eq("id", 1).single();
+  if (e2) throw new Error(e2.message);
   return d2;
 }
 
@@ -152,6 +155,10 @@ export async function ronda(sb: any) {
 
 if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try { return await atender(req); } catch (e) { console.log("erro", e); return json({ erro: String((e as Error)?.message || e) }, 500); }
+});
+
+async function atender(req: Request) {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
   const cron = req.headers.get("x-cron-secret");
   if (cron) {
@@ -171,4 +178,4 @@ if (typeof Deno !== "undefined" && Deno.serve) Deno.serve(async (req) => {
     return json({ enviados: n, telemoveis: (ss || []).length });
   }
   return json({ erro: "Ação desconhecida" }, 400);
-});
+}
