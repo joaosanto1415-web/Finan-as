@@ -351,6 +351,25 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rcic{display:inline-block;font-size:12px;color:var(--teal);margin-right:4px}
 .tx.off{opacity:.5}
+.tx{touch-action:pan-y}
+.swbg{position:absolute;left:0;right:0;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-weight:700;color:#fff;pointer-events:none;z-index:0}
+.swbg.l{background:#2f8f5b}.swbg.r{background:#c0392b}
+.swbg.l .sr,.swbg.r .sl{visibility:hidden}
+.list{position:relative}.list .tx{position:relative;z-index:1}
+.balc{touch-action:pan-y}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);width:40px;height:40px;margin-left:-20px;border-radius:20px;background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);display:grid;place-items:center;z-index:20;opacity:0;transform:translateY(-60px);pointer-events:none}
+#ptr svg{width:22px;height:22px;fill:none;stroke:var(--teal);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#ptr.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.anim .vb i{animation:growH .6s cubic-bezier(.2,.8,.2,1) both}
+.anim .bar i{animation:growW .7s cubic-bezier(.2,.8,.2,1) both}
+.anim .donut circle+circle{animation:dash .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes growH{from{height:0}}@keyframes growW{from{width:0}}@keyframes dash{from{stroke-dasharray:0 100}}
+.slide-l{animation:sl .28s ease-out}.slide-r{animation:sr .28s ease-out}
+@keyframes sl{from{transform:translateX(40px);opacity:.3}}@keyframes sr{from{transform:translateX(-40px);opacity:.3}}
+dialog>form::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin:-8px auto 10px}
+#sheet>form::before{position:relative;z-index:1;margin-bottom:-5px;background:rgba(255,255,255,.4)}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
 .kv{background:var(--card);border-radius:16px;padding:4px 14px;margin-top:6px}
 .kv div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
 .kv div:last-child{border-bottom:0}
@@ -380,6 +399,7 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
   </div>
 </header>
 
+<div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></div>
 <main class="wrap">
   <div id="exbar"></div>
 
@@ -431,6 +451,7 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
     <p class="note" id="me-note"></p>
     <label class="f" for="me-email">Email para o relatório semanal</label>
     <input type="email" id="me-email" class="in" placeholder="nome@exemplo.pt" autocomplete="email">
+    <label class="swrow" id="me-fidw" hidden><span><b>Entrar com Face ID</b><small>Em vez de escreveres o PIN neste telemóvel</small></span><input type="checkbox" switch id="me-fid"></label>
     <button class="btn" id="me-pin">Mudar o meu PIN</button>
     <button class="btn" id="me-sw">Trocar de perfil</button>
 
@@ -513,6 +534,7 @@ nav .navadd svg{width:26px;height:26px;stroke-width:2.6}
         <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
         <span></span><button data-d="0">0</button><button class="ghost" data-d="del" aria-label="Apagar dígito">Apagar</button>
       </div>
+      <button class="lkb" id="lk-fid" hidden style="margin-top:14px">Usar Face ID</button>
       <button class="lkb" id="lk-forgot" style="margin-top:18px">Esqueci-me do PIN</button>
     </div>
   </div>
@@ -803,9 +825,7 @@ function renderHead(){
   const s=sums(inMonth(cur));
   const ml=dOf(cur+'-01').toLocaleDateString('pt-PT',{month:'short'}).replace('.','');$('#mlabel').textContent=ml[0].toUpperCase()+ml.slice(1)+' '+cur.slice(0,4);
   $('#mlabel').setAttribute('aria-label',dOf(cur+'-01').toLocaleDateString('pt-PT',{month:'long',year:'numeric'}));
-  $('#bal').textContent=money(s.in-s.out);
-  $('#inc').textContent=money(s.in);
-  $('#exp').textContent=money(s.out);
+  animMoney($('#bal'),s.in-s.out);animMoney($('#inc'),s.in);animMoney($('#exp'),s.out);
   $('#next').disabled=cur>=today().slice(0,7);
   const ex=S.tx.some(x=>x.ex);
   $('#exbar').innerHTML=ex?'<div class="banner"><span>Estás a ver dados de exemplo.</span><button id="clrex">Apagar exemplos</button></div>':'';
@@ -867,13 +887,16 @@ function renderDef(){
   $('#sv-login').hidden=inS||st==='off';$('#sv-now').hidden=!inS;$('#sv-pw').hidden=!inS;$('#sv-out').hidden=!inS;
   $('#me-email').value=S.email||'';
   if(me){paintAv($('#me-av'),me);if(document.activeElement!==$('#me-name'))$('#me-name').value=me.n;$('#me-rmav').hidden=!me.img}
+  if(me){$('#me-fid').checked=!!me.fid;fidOk().then(ok=>{$('#me-fidw').hidden=!ok})}
   if(me)$('#me-note').textContent='Estás no perfil de '+me.n+'. Os dados de cada perfil ficam separados neste telemóvel. O PIN serve para privacidade entre vocês os dois e não é uma proteção forte.';
   renderRecs();
   $('#logos').innerHTML=allMerch().map(g=>`<div class="grp note" style="margin:14px 0 6px">${esc(g.g)}</div><div class="mgrid">${g.list.filter(m=>!m.lk||m.lk===m.n).map(m=>{const r=L.rows[m.n];return `<button class="mi${!m.own&&r&&r.logo?' has':''}" data-lm="${esc(m.n)}">${badge(m.n)}<span>${esc(m.n)}</span></button>`}).join('')}</div>`).join('');
   for(const t of ['out','in'])$('#cats-'+t).innerHTML=S.cats[t].map((c,i)=>`<span class="chip"><i class="dot" style="background:${esc(c.c)}"></i>${esc(c.n)}<button class="x" data-rc="${t}:${i}" aria-label="Remover ${esc(c.n)}">×</button></span>`).join('');
 }
+let lastRV='';
 function render(){
   renderHead();
+  const rv=view+cur;if(rv!==lastRV){lastRV=rv;const sec=$('#v-'+view);sec.classList.add('anim');clearTimeout(render.t);render.t=setTimeout(()=>sec.classList.remove('anim'),900)}
   for(const v of ['resumo','movs','orc','def'])$('#v-'+v).hidden=v!==view;
   document.querySelector('header').classList.toggle('compact',view!=='resumo');
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -1063,6 +1086,7 @@ $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 document.addEventListener('click',async e=>{
   const t=e.target.closest('.tx');
+  if(t&&Date.now()-swiped<400)return;
   if(t){const x=S.tx.find(y=>y.id===t.dataset.id);if(x)openDetail(x);return}
   if(e.target.id==='clrex'){
     const n=S.tx.filter(x=>x.ex).length;
@@ -1193,6 +1217,66 @@ $('#dt-body').addEventListener('click',e=>{if(!e.target.closest('#dt-fix'))retur
 $('#ph-x').addEventListener('click',()=>$('#ph').close());
 $('#ph-del').addEventListener('click',()=>{fPhotos.splice(phI,1);fDirty=true;renderFat();$('#ph').close();toast('Foto removida. Toca em Guardar para confirmar.')});
 
+/* ---------- gestos ---------- */
+function dupTx(x){const n={...x,id:uid(),date:today(),ts:Date.now(),f:0};delete n.pd;delete n.ex;S.tx.push(n);save();render();hap();
+  toast('Duplicado para hoje: '+money(x.amt),()=>{const i=S.tx.findIndex(y=>y.id===n.id);if(i>=0){S.tx.splice(i,1);save();render()}})}
+let swiped=0;
+(()=>{let st=null;
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];
+    const tx=e.target.closest('.list .tx[data-id]'),bc=e.target.closest('.balc'),dl=e.target.closest('dialog[open]');
+    st={x:t.clientX,y:t.clientY,tx,bc,dl,mode:'',dx:0,dy:0,top:window.scrollY<=0&&!dl&&!document.body.classList.contains('locked')}},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0];st.dx=t.clientX-st.x;st.dy=t.clientY-st.y;
+    const ax=Math.abs(st.dx),ay=Math.abs(st.dy);
+    if(!st.mode){
+      if(ax>12&&ax>ay*1.4&&(st.tx||st.bc))st.mode=st.tx?'tx':'bc';
+      else if(ay>12&&ay>ax&&st.dy>0){
+        if(st.dl&&st.dl.scrollTop<=0&&!e.target.closest('.frec,.calc,input,textarea,select'))st.mode='dl';
+        else if(st.top&&window.scrollY<=0&&(view==='resumo'||view==='movs'))st.mode='ptr'}
+      else if(ax>12||ay>12)st.mode='none';
+      if(st.mode==='tx'){const el=st.tx,bg=document.createElement('div');bg.className='swbg';bg.innerHTML='<span class="sl">Duplicar</span><span class="sr">Apagar</span>';
+        bg.style.top=el.offsetTop+'px';bg.style.height=el.offsetHeight+'px';el.parentNode.insertBefore(bg,el);st.bg=bg;st.hit=0}
+    }
+    if(st.mode==='tx'){e.preventDefault();const d=st.dx*(Math.abs(st.dx)>110?.6:1);st.tx.style.transform=`translateX(${d}px)`;st.tx.style.transition='none';
+      st.bg.className='swbg '+(st.dx>0?'l':'r');const hit=Math.abs(st.dx)>90;if(hit!==!!st.hit){st.hit=hit;if(hit)hap()}}
+    else if(st.mode==='bc'){e.preventDefault();st.bc.style.transform=`translateX(${st.dx*.5}px)`;st.bc.style.transition='none'}
+    else if(st.mode==='dl'){e.preventDefault();st.dl.style.transform=`translateY(${Math.max(0,st.dy)}px)`;st.dl.style.transition='none'}
+    else if(st.mode==='ptr'){const k=Math.min(1,st.dy/90);const p=$('#ptr');p.style.opacity=k;p.style.transform=`translateY(${Math.min(st.dy,110)*.6-40}px) rotate(${st.dy*3}deg)`;if(st.dy>90&&!st.hit){st.hit=1;hap()}}
+  },{passive:false});
+  document.addEventListener('touchend',()=>{if(!st)return;const s0=st;st=null;
+    if(s0.mode==='tx'){swiped=Date.now();const el=s0.tx,id=el.dataset.id,x=S.tx.find(y=>y.id===id);
+      el.style.transition='transform .22s ease-out';
+      if(Math.abs(s0.dx)>90&&x){if(s0.dx<0){el.style.transform='translateX(-110%)';setTimeout(()=>{s0.bg.remove();delTx(id)},200)}else{el.style.transform='';setTimeout(()=>{s0.bg.remove();dupTx(x)},220)}}
+      else{el.style.transform='';setTimeout(()=>s0.bg.remove(),230)}}
+    else if(s0.mode==='bc'){const el=s0.bc;el.style.transition='transform .2s';el.style.transform='';
+      if(s0.dx>70){cur=shiftYm(cur,-1);render();slide(el,'r');hap()}
+      else if(s0.dx<-70&&cur<today().slice(0,7)){cur=shiftYm(cur,1);render();slide(el,'l');hap()}}
+    else if(s0.mode==='dl'){const d=s0.dl;d.style.transition='transform .22s ease-out';
+      if(s0.dy>110){d.style.transform='translateY(100%)';setTimeout(()=>{d.close();d.style.transform='';d.style.transition=''},200)}else d.style.transform=''}
+    else if(s0.mode==='ptr'){const p=$('#ptr');
+      if(s0.dy>90){p.classList.add('spin');p.style.transform='translateY(14px)';p.style.opacity=1;
+        const fin=()=>{p.classList.remove('spin');p.style.transition='all .25s';p.style.opacity=0;p.style.transform='translateY(-60px)';setTimeout(()=>p.style.transition='',260)};
+        if(me&&S.syn)doSync().then(fin,fin);else{runRecs();render();setTimeout(fin,500)}}
+      else{p.style.transition='all .2s';p.style.opacity=0;p.style.transform='translateY(-60px)';setTimeout(()=>p.style.transition='',220)}}
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{if(st&&st.bg)st.bg.remove();if(st&&st.tx)st.tx.style.transform='';st=null},{passive:true});
+})();
+function slide(el,d){el.classList.remove('slide-l','slide-r');void el.offsetWidth;el.classList.add('slide-'+d)}
+/* ---------- números animados ---------- */
+function animMoney(el,v){const from=el._v;el._v=v;if(from==null||from===v||matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=money(v);return}
+  const t0=performance.now(),D=450;cancelAnimationFrame(el._r);
+  const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=money(Math.round(from+(v-from)*e));if(k<1)el._r=requestAnimationFrame(step)};el._r=requestAnimationFrame(step)}
+/* ---------- Face ID ---------- */
+const fidOk=async()=>{try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
+async function fidCreate(p){const c=await navigator.credentials.create({publicKey:{rp:{name:'Finanças'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'financas-'+p.id,displayName:p.n},
+  challenge:crypto.getRandomValues(new Uint8Array(32)),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+  authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+  p.fid=b64(c.rawId);saveP()}
+async function fidCheck(p){await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(p.fid)}],userVerification:'required',timeout:60000}});return true}
+let fidBusy=false;
+async function faceUnlock(p){if(fidBusy||!p.fid)return;fidBusy=true;
+  try{if(await fidCheck(p)&&who===p&&mode==='enter'){fails=0;unlock(p)}}
+  catch(e){if(who===p)$('#lk-msg').textContent='Face ID não confirmou. Escreve o PIN ou tenta outra vez.'}
+  finally{fidBusy=false}}
 const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const lastWeek=()=>addD(mondayOf(new Date()),-7);
@@ -1527,7 +1611,7 @@ function showPin(p,m,msg){
   who=p;mode=m;pin='';dots();
   $('#lk-pick').hidden=true;$('#lk-pin').hidden=false;
   paintAv($('#lk-av'),p);
-  $('#lk-msg').textContent=msg;$('#lk-forgot').hidden=m!=='enter';
+  $('#lk-msg').textContent=msg;$('#lk-forgot').hidden=m!=='enter';$('#lk-fid').hidden=!(m==='enter'&&p.fid);
 }
 function bad(msg){const d=$('#lk-dots');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');pin='';dots();$('#lk-msg').textContent=msg}
 function unlock(p){
@@ -1552,7 +1636,7 @@ async function pinDone(){
   }
 }
 $('#lk-profiles').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=P.find(x=>x.id===b.dataset.p);
-  if(p.h)showPin(p,'enter','Olá, '+p.n+'. Escreve o teu PIN.');else showPin(p,'new','Olá, '+p.n+'. Cria um PIN de 4 dígitos.')});
+  if(p.h){showPin(p,'enter','Olá, '+p.n+'. Escreve o teu PIN.');if(p.fid)faceUnlock(p)}else showPin(p,'new','Olá, '+p.n+'. Cria um PIN de 4 dígitos.')});
 $('#lk-pad').addEventListener('click',e=>{
   const b=e.target.closest('[data-d]');if(!b)return;
   if(Date.now()<waitUntil){$('#lk-msg').textContent='Espera mais '+Math.ceil((waitUntil-Date.now())/1000)+' segundos.';return}
@@ -1569,6 +1653,10 @@ $('#lk-forgot').addEventListener('click',async()=>{
   idb.delPrefix(who.id+':').catch(()=>{});delete who.h;delete who.salt;saveP();showPin(who,'new','Cria um PIN novo de 4 dígitos.');
 });
 $('#who').addEventListener('click',lock);
+$('#lk-fid').addEventListener('click',()=>who&&faceUnlock(who));
+$('#me-fid').addEventListener('change',async e=>{const on=e.target.checked;
+  if(on){try{await fidCreate(me);toast('Face ID ligado. Da próxima vez basta olhares para o telemóvel.')}catch(err){e.target.checked=false;toast('Não foi possível ligar o Face ID')}}
+  else{delete me.fid;saveP();toast('Face ID desligado neste telemóvel')}});
 $('#me-sw').addEventListener('click',lock);
 $('#me-pin').addEventListener('click',()=>{document.body.classList.add('locked');$('#lock').hidden=false;showPin(me,'old','Escreve o teu PIN atual')});
 document.addEventListener('visibilitychange',()=>{
