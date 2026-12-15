@@ -29,14 +29,14 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
   No telemóvel ficam em `localStorage` `financas.lojas` (`rows`, `pull`, `dirty`), comum aos dois perfis. `syncStores` dentro do `doSync`; realtime em `stores` acorda a sincronização no outro telemóvel.
   Lojas que vêm com a app (`MERCH`/`BUILTIN`) só podem ter a foto trocada; as novas têm grupo, categoria, foto e podem ser apagadas (`deleted=true`).
   `adopt()` passa as antigas `S.merch`/`S.logos` para aqui. Se a tabela não existir, a app ignora e tenta de 5 em 5 minutos.
-- "A dois" (mesmo SQL 05): tabela `partilha` (chave `tipo`+`id`; tipos `div` despesa a meias, `acerto`, `meta` objetivo, `contrib`, `reac` reação; `dados.p` = perfil `joao`/`ines`).
+- "A dois" (mesmo SQL 05): tabela `partilha` (chave `tipo`+`id`; tipos `div` despesa a meias, `acerto`, `meta` objetivo, `contrib`, `reac` reação, `lim`/`limu` limites; `dados.p` = perfil `joao`/`ines`).
   No telemóvel em `localStorage` `financas.casa`; `syncCasa` dentro do `doSync`; `syncDivs` mantém as despesas a meias iguais ao movimento. Realtime também em `partilha`.
 - Despesas/receitas fixas: guardadas em `S.logos.__rec` (vão com as definições). Lançadas por `runRecs()` com id `rc-<rec>-<AAAA-MM>` (o mesmo id em todos os telemóveis, para não duplicar).
 - Face ID: WebAuthn local (passkey da plataforma), id da credencial em `financas.perfis` (`fid`). Só substitui o PIN neste telemóvel.
 - Haptics: `hap()` usa o truque do `<input type=checkbox switch>` (iOS 18). Gestos por touch events (deslizar movimentos, cartão do saldo, folhas, puxar para sincronizar).
 - Relatório semanal (segunda a domingo) e resumo do mês "em histórias" calculados na app.
 - Formulário "Novo movimento" (#sheet): valor + −/+ no topo, lojas recentes (#f-rec, com "Outra" = #f-m), categorias em ícones (#f-cats, emojis em CIC), opções em botões (#f-opt: data, a meias, mensal, nota, fatura) e teclado fixo em baixo cujo botão Guardar é #f-save. A nota (#f-note) só aparece depois de tocar em #f-notew.
-- Separador "Limites" (#v-lim, nav data-v=lim): frases com N quadrados por mês, guardadas em S.logos.__lim = {l:[{id,e,t,n}], u:{"AAAA-MM":{id:usados}}} (sincroniza com settings.logos). Definições passaram para o botão ⚙️ no cabeçalho (#gear).
+- Separador "Limites" (#v-lim, nav data-v=lim): limites partilhados pelos dois, na tabela `partilha` (tipo `lim`: dados {e,t,n,o}; tipo `limu`: id `AAAA-MM:<limite>:<perfil>`, dados {k,p}). Precisa de `supabase/06_limites.sql` (acrescenta os tipos à regra da tabela); sem ele a app mostra um aviso e guarda só no telemóvel. Cada um só desmarca os seus quadrados. A versão antiga em `S.logos.__lim` é migrada por `limInit()`. Definições passaram para o botão ⚙️ no cabeçalho (#gear).
 
 ## Relatório semanal por email (a funcionar)
 - Edge Function `supabase/functions/relatorio-semanal`, a enviar pela Brevo (segredos `BREVO_API_KEY` e `SENDER_EMAIL`; o Mailjet só é usado se existirem `MAILJET_API_KEY` e `MAILJET_SECRET_KEY`).

@@ -44,7 +44,7 @@ grant select, insert, update on public.stores to authenticated;
 
 -- Despesas a meias, acertos de contas, objetivos, contribuições e reações
 create table if not exists public.partilha (
-  tipo text not null check (tipo in ('div','acerto','meta','contrib','reac')),
+  tipo text not null check (tipo in ('div','acerto','meta','contrib','reac','lim','limu')),
   id text not null check (char_length(id) between 1 and 120),
   dados jsonb not null default '{}' check (pg_column_size(dados) < 20000),
   apagado boolean not null default false,

@@ -518,11 +518,13 @@ dialog.tall{min-height:80vh}
 .lqs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px 32px}
 .lq{width:40px;height:40px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);padding:0;display:grid;place-items:center;font:700 18px/1 Inter,system-ui,sans-serif;color:#fff;transition:transform .12s}
 .lq:active{transform:scale(.9)}
-.lq.on{background:#f26b1d;border-color:#f26b1d}.lq.on::after{content:"✓"}
-.lq.over{background:var(--red);border-color:var(--red)}.lq.over::after{content:"!"}
+.lq.on{background:#f26b1d;border-color:#f26b1d}
+.lq.over{background:var(--red);border-color:var(--red)}
 .lq.more{border-style:dashed;color:var(--mut);background:none;font-weight:500}
 .lmc small{display:block;margin-left:32px;color:var(--mut);font-size:13px}
 .lmc.bad small{color:var(--red);font-weight:600}
+.lmp{font-weight:400;color:var(--mut)}
+#limsum .banner{display:block}
 .lmn{display:flex;align-items:center;gap:18px;margin:4px 0}
 .lmn button{width:48px;height:48px;border-radius:24px;border:1px solid var(--rule);background:var(--card);font-size:24px;color:var(--ink)}
 .lmn b{font:400 34px/1 "Libre Caslon Text",Georgia,serif;min-width:1.4em;text-align:center}
@@ -599,7 +601,7 @@ dialog.tall{min-height:80vh}
 
   <section id="v-lim" hidden>
     <h2>Limites do mês</h2>
-    <p class="note">Toca num quadrado sempre que fizeres uma destas coisas. Os quadrados voltam a ficar vazios no início de cada mês.</p>
+    <p class="note">Os limites são os mesmos para os dois. Toca num quadrado sempre que um de vocês fizer uma destas coisas: a letra mostra quem marcou. No início de cada mês os quadrados voltam a ficar vazios.</p>
     <div id="limsum"></div>
     <div id="lims"></div>
     <button class="btn" id="lm-add">+ Adicionar limite</button>
@@ -1387,35 +1389,49 @@ $('#st-del').addEventListener('click',async()=>{const n=stN,r=L.rows[n];if(!r)re
 $('#prev').addEventListener('click',()=>{cur=shiftYm(cur,-1);dayF='';render()});
 $('#next').addEventListener('click',()=>{cur=shiftYm(cur,1);dayF='';render()});
 
-/* Limites */
+/* Limites (partilhados: tabela partilha, tipos lim e limu) */
 const LIM0=[['🥤','Comprar até dois refrigerantes por mês',2],['🍬','Comprar até dois doces por mês',2],['⚡','Comprar até duas Red Bull por mês',2],['🍽️','Comer fora até três vezes por mês',3],['🥙','Comer kebab até duas vezes por mês',2]];
-function lim(){let o=S.logos.__lim;if(!o||!Array.isArray(o.l)){o=S.logos.__lim={l:LIM0.map(([e,t,n],i)=>({id:'l'+i,e,t,n})),u:{}}}if(!o.u)o.u={};return o}
-const limUsed=(o,id)=>((o.u[cur]||{})[id])||0;
+function limInit(){
+  if(Object.values(C.rows).some(r=>r.t==='lim'))return true;
+  if(S.syn&&!C.got&&!C.miss&&!(C.limWait&&Date.now()-C.limWait>8000)){C.limWait=C.limWait||Date.now();return false}
+  const old=S.logos.__lim,l=old&&Array.isArray(old.l)?old.l:LIM0.map(([e,t,n],i)=>({id:'l'+i,e,t,n}));
+  l.forEach((x,i)=>putCasa('lim',x.id,{e:x.e||'🎯',t:x.t,n:x.n,o:i}));
+  if(old&&old.u&&me)for(const [ym,m] of Object.entries(old.u))for(const [id,k] of Object.entries(m))if(k>0)putCasa('limu',ym+':'+id+':'+me.id,{k,p:me.id});
+  if(old){delete S.logos.__lim;save()}return true}
+const limList=()=>casaL('lim').sort((a,b)=>(a.d.o||0)-(b.d.o||0)||String(a.d.t).localeCompare(b.d.t));
+function limMarks(id){const out=[];for(const p of P){const r=C.rows['limu:'+cur+':'+id+':'+p.id];const k=r&&!r.del?r.d.k||0:0;for(let i=0;i<k;i++)out.push(p)}return out}
+function limSet(id,d){const k='limu:'+cur+':'+id+':'+me.id,o=C.rows[k],v=Math.max(0,(o&&!o.del?o.d.k||0:0)+d);putCasa('limu',cur+':'+id+':'+me.id,{k:v,p:me.id},!v)}
 function renderLim(){
-  const o=lim();let ok=0;
-  $('#lims').innerHTML=o.l.map(x=>{const u=limUsed(o,x.id);if(u<=x.n)ok++;
-    let q='';for(let i=0;i<Math.max(x.n,u);i++)q+=`<button type="button" class="lq ${i<u?(i<x.n?'on':'over'):''}" data-q="${i}" aria-label="${i<u?'Desmarcar':'Marcar'} ${i+1}"></button>`;
+  if(!limInit()){$('#limsum').innerHTML='';$('#lims').innerHTML='<p class="empty">A carregar os limites…</p>';return}
+  const l=limList();let ok=0;const ini=p=>esc((p.n||'?').slice(0,1).toUpperCase());
+  $('#lims').innerHTML=l.map(r=>{const x=r.d,mk=limMarks(r.id),u=mk.length;if(u<=x.n)ok++;
+    let q='';for(let i=0;i<Math.max(x.n,u);i++){const p=mk[i];q+=`<button type="button" class="lq ${p?(i<x.n?'on':'over'):''}" data-q="${i}" aria-label="${p?'Marcado por '+esc(p.n):'Marcar'}">${p?ini(p):''}</button>`}
     if(u>=x.n)q+=`<button type="button" class="lq more" data-q="${u}" aria-label="Marcar mais uma (passa o limite)">+</button>`;
-    const st=u<x.n?(u?'Faltam '+(x.n-u):'Ainda nenhum'):u===x.n?'Limite atingido':'Passaste '+(u-x.n);
-    return `<div class="lmc ${u>x.n?'bad':u===x.n?'full':''}" data-l="${esc(x.id)}"><div class="lmh"><span class="lme">${esc(x.e||'🎯')}</span><b>${esc(x.t)}</b><button type="button" class="lmed" aria-label="Editar">✎</button></div><div class="lqs">${q}</div><small>${u} de ${x.n} · ${st}</small></div>`}).join('')||'<p class="empty">Ainda não tens limites. Adiciona o primeiro.</p>';
-  $('#limsum').innerHTML=o.l.length?`<div class="lmsum"><b>${ok} de ${o.l.length}</b><span>${ok===o.l.length?'limites cumpridos este mês 👏':'limites dentro do combinado este mês'}</span></div>`:'';
+    const st=u<x.n?(u?'Faltam '+(x.n-u):'Ainda nenhum'):u===x.n?'Limite atingido':'Passaram '+(u-x.n);
+    const per=P.map(p=>[p,mk.filter(y=>y===p).length]).filter(([,k])=>k).map(([p,k])=>esc(p.n)+' '+k).join(' · ');
+    return `<div class="lmc ${u>x.n?'bad':u===x.n?'full':''}" data-l="${esc(r.id)}"><div class="lmh"><span class="lme">${esc(x.e||'🎯')}</span><b>${esc(x.t)}</b><button type="button" class="lmed" aria-label="Editar">✎</button></div><div class="lqs">${q}</div><small>${u} de ${x.n} · ${st}${per?'<span class="lmp"> · '+per+'</span>':''}</small></div>`}).join('')||'<p class="empty">Ainda não há limites. Adiciona o primeiro.</p>';
+  $('#limsum').innerHTML=(C.limBad?'<p class="banner"><span>Os limites ainda não chegam ao telemóvel da outra pessoa: falta correr o ficheiro <b>06_limites.sql</b> no Supabase.</span></p>':'')+
+    (l.length?`<div class="lmsum"><b>${ok} de ${l.length}</b><span>${ok===l.length?'limites cumpridos este mês 👏':'limites dentro do combinado este mês'}</span></div>`:'');
 }
-$('#lims').addEventListener('click',e=>{const c=e.target.closest('[data-l]');if(!c)return;const o=lim(),x=o.l.find(y=>y.id===c.dataset.l);if(!x)return;
-  if(e.target.closest('.lmed'))return openLim(x);
-  const b=e.target.closest('[data-q]');if(!b)return;hap();
-  const i=+b.dataset.q,u=limUsed(o,x.id),nu=i<u?i:i+1;
-  const m=o.u[cur]||(o.u[cur]={});if(nu)m[x.id]=nu;else delete m[x.id];if(!Object.keys(m).length)delete o.u[cur];
-  save();renderLim();if(nu>x.n&&nu>u)toast('Passaste o limite: '+x.t.toLowerCase())});
+$('#lims').addEventListener('click',async e=>{const c=e.target.closest('[data-l]');if(!c||!me)return;const r=C.rows['lim:'+c.dataset.l];if(!r||r.del)return;
+  if(e.target.closest('.lmed'))return openLim(r);
+  const b=e.target.closest('[data-q]');if(!b)return;
+  const i=+b.dataset.q,mk=limMarks(r.id),u=mk.length,x=r.d;
+  if(i<u){const mine=mk.filter(p=>p.id===me.id).length;
+    if(!mine){toast('Este foi marcado por '+mk[i].n+'. Só '+mk[i].n+' o pode desmarcar.');return}
+    hap();limSet(r.id,-1);renderLim();return}
+  hap();limSet(r.id,1);renderLim();if(u+1>x.n)toast('Passaram o limite: '+x.t.charAt(0).toLowerCase()+x.t.slice(1))});
 let limE=null,limN=2;
-function openLim(x){limE=x||null;limN=x?x.n:2;$('#lm-t').textContent=x?'Editar limite':'Novo limite';$('#lm-txt').value=x?x.t:'';$('#lm-n').textContent=limN;$('#lm-err').textContent='';$('#lm-del').hidden=!x;$('#lm').showModal()}
+function openLim(r){limE=r||null;limN=r?r.d.n:2;$('#lm-t').textContent=r?'Editar limite':'Novo limite';$('#lm-txt').value=r?r.d.t:'';$('#lm-n').textContent=limN;$('#lm-err').textContent='';$('#lm-del').hidden=!r;$('#lm').showModal()}
 $('#lm-add').addEventListener('click',()=>openLim());
 $('#lm-x').addEventListener('click',()=>$('#lm').close());
 $('#lm-m').addEventListener('click',()=>{limN=Math.max(1,limN-1);$('#lm-n').textContent=limN;hap()});
 $('#lm-p').addEventListener('click',()=>{limN=Math.min(30,limN+1);$('#lm-n').textContent=limN;hap()});
 $('#lmf').addEventListener('submit',e=>{const t=$('#lm-txt').value.trim();if(!t){e.preventDefault();$('#lm-err').textContent='Escreve a frase do limite.';return}
-  const o=lim();if(limE){limE.t=t;limE.n=limN}else o.l.push({id:uid(),e:'🎯',t,n:limN});save();renderLim();toast(limE?'Limite atualizado.':'Limite adicionado.')});
-$('#lm-del').addEventListener('click',async()=>{const x=limE;if(!x)return;$('#lm').close();if(!await ask('Apagar o limite «'+x.t+'»?','Apagar'))return;
-  const o=lim(),i=o.l.indexOf(x);if(i<0)return;o.l.splice(i,1);save();renderLim();toast('Limite apagado',()=>{o.l.splice(i,0,x);save();renderLim()})});
+  if(limE)putCasa('lim',limE.id,{...limE.d,t,n:limN});else putCasa('lim',uid(),{e:'🎯',t,n:limN,o:Date.now()});
+  renderLim();toast(limE?'Limite atualizado.':'Limite adicionado.')});
+$('#lm-del').addEventListener('click',async()=>{const r=limE;if(!r)return;$('#lm').close();if(!await ask('Apagar o limite «'+r.d.t+'»? Desaparece para os dois.','Apagar'))return;
+  const d=r.d;putCasa('lim',r.id,d,true);renderLim();toast('Limite apagado',()=>{putCasa('lim',r.id,d);renderLim()})});
 $('#gear').addEventListener('click',()=>{view='def';dayF='';render();window.scrollTo(0,0)});
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){view=b.dataset.v;dayF='';render();window.scrollTo(0,0)}});
 $('#q').addEventListener('input',renderMovs);
@@ -1642,15 +1658,19 @@ $('#gcf').addEventListener('submit',e=>{e.preventDefault();const v=evalAmt($('#g
 async function syncCasa(sb){
   if(C.miss&&Date.now()-C.miss<3e5)return false;
   const ds=Object.entries(C.dirty);
-  if(ds.length){const rows=ds.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
-    const {error}=await sb.from('partilha').upsert(rows,{onConflict:'tipo,id'});if(error)throw error;
-    for(const [k,j] of ds)if(C.dirty[k]===j)delete C.dirty[k];saveC()}
+  const isL=([k])=>/^lim/.test(k);
+  for(const grp of [ds.filter(x=>!isL(x)),ds.filter(isL)])if(grp.length){const rows=grp.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
+    const {error}=await sb.from('partilha').upsert(rows,{onConflict:'tipo,id'});
+    if(error){if(grp[0]&&isL(grp[0])&&/23514|check constraint/i.test((error.code||'')+' '+(error.message||''))){C.limBad=1;continue}throw error}
+    if(isL(grp[0]))delete C.limBad;
+    for(const [k,j] of grp)if(C.dirty[k]===j)delete C.dirty[k];saveC()}
   let ch=false;
   for(;;){let q=sb.from('partilha').select('*').order('updated_at',{ascending:true}).limit(500);if(C.pull)q=q.gt('updated_at',C.pull);
     const {data,error}=await q;if(error)throw error;
     for(const r of data){C.pull=r.updated_at;const k=r.tipo+':'+r.id;if(C.dirty[k])continue;
       C.rows[k]={t:r.tipo,id:r.id,d:r.dados,del:!!r.apagado,ca:r.created_at};ch=true}
     if(data.length<500)break}
+  if(!C.got){C.got=1;ch=true}
   if(ch||C.miss){delete C.miss;saveC()}return ch}
 /* ---------- notificações ---------- */
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
