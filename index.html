@@ -501,6 +501,31 @@ dialog.tall{min-height:80vh}
 :root[data-theme=dark] #sheet .calc button{background:rgba(255,255,255,.08);box-shadow:none}
 :root[data-theme=dark] #sheet .calc [data-k=bk],:root[data-theme=dark] #sheet .calc [data-k="+"]{color:#ff9a5c}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) #sheet .calc{background:var(--bg)}:root:not([data-theme=light]) #sheet .calc button{background:rgba(255,255,255,.08);box-shadow:none}:root:not([data-theme=light]) #sheet .calc [data-k=bk],:root:not([data-theme=light]) #sheet .calc [data-k="+"]{color:#ff9a5c}}
+
+/* Limites */
+.gear{flex:none;width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
+.gear svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gear.on{background:#fff;color:#e0520c}
+.top .mnav{margin-left:auto}
+.lmsum{display:flex;align-items:baseline;gap:8px;background:var(--card);border-radius:16px;padding:12px 16px;margin:4px 0 12px}
+.lmsum b{font:400 26px/1 "Libre Caslon Text",Georgia,serif;color:var(--teal);white-space:nowrap;flex:none}.lmsum span{color:var(--mut);font-size:14px}
+.lmc{background:var(--card);border-radius:18px;padding:14px 14px 12px;margin-bottom:10px;border:2px solid transparent}
+.lmc.full{border-color:#f26b1d55}.lmc.bad{border-color:var(--red)}
+.lmh{display:flex;align-items:flex-start;gap:10px}
+.lme{font-size:22px;line-height:1.2;flex:none}
+.lmh b{flex:1;font-weight:600;font-size:15.5px;line-height:1.35}
+.lmed{flex:none;border:0;background:none;color:var(--mut);font-size:17px;width:34px;height:30px;margin:-4px -6px 0 0}
+.lqs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px 32px}
+.lq{width:40px;height:40px;border-radius:10px;border:2px solid var(--rule);background:var(--bg);padding:0;display:grid;place-items:center;font:700 18px/1 Inter,system-ui,sans-serif;color:#fff;transition:transform .12s}
+.lq:active{transform:scale(.9)}
+.lq.on{background:#f26b1d;border-color:#f26b1d}.lq.on::after{content:"✓"}
+.lq.over{background:var(--red);border-color:var(--red)}.lq.over::after{content:"!"}
+.lq.more{border-style:dashed;color:var(--mut);background:none;font-weight:500}
+.lmc small{display:block;margin-left:32px;color:var(--mut);font-size:13px}
+.lmc.bad small{color:var(--red);font-weight:600}
+.lmn{display:flex;align-items:center;gap:18px;margin:4px 0}
+.lmn button{width:48px;height:48px;border-radius:24px;border:1px solid var(--rule);background:var(--card);font-size:24px;color:var(--ink)}
+.lmn b{font:400 34px/1 "Libre Caslon Text",Georgia,serif;min-width:1.4em;text-align:center}
 </style>
 </head>
 <body class="locked">
@@ -513,6 +538,7 @@ dialog.tall{min-height:80vh}
         <span id="mlabel"></span>
         <button id="next" aria-label="Mês seguinte">›</button>
       </div>
+      <button class="gear" id="gear" aria-label="Definições"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="balc">
     <div class="bal"><small>Saldo do mês</small><strong id="bal">0,00 €</strong></div>
@@ -569,6 +595,14 @@ dialog.tall{min-height:80vh}
     <p class="note">Define um limite por categoria. A barra fica vermelha quando passas o limite neste mês. Deixa vazio para não ter limite.</p>
     <div id="buds"></div>
     <div class="tot"><span id="budlbl">Total gasto / orçamentado</span><strong id="budtot"></strong></div>
+  </section>
+
+  <section id="v-lim" hidden>
+    <h2>Limites do mês</h2>
+    <p class="note">Toca num quadrado sempre que fizeres uma destas coisas. Os quadrados voltam a ficar vazios no início de cada mês.</p>
+    <div id="limsum"></div>
+    <div id="lims"></div>
+    <button class="btn" id="lm-add">+ Adicionar limite</button>
   </section>
 
   <section id="v-def" hidden>
@@ -656,7 +690,7 @@ dialog.tall{min-height:80vh}
     <button data-v="movs"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Movimentos</button>
     <button class="navadd" id="add" aria-label="Novo movimento"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
     <button data-v="orc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/></svg>Orçamentos</button>
-    <button data-v="def"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Definições</button>
+    <button data-v="lim"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2" stroke-dasharray="3 2"/><path d="M5 7.5l1.5 1.5L9 6M16 7.5l1.5 1.5L20 6M5 17.5l1.5 1.5L9 16"/></svg>Limites</button>
   </div>
 </nav>
 
@@ -871,6 +905,18 @@ dialog.tall{min-height:80vh}
   </form>
 </dialog>
 
+<dialog id="lm">
+  <form method="dialog" id="lmf">
+    <div class="dh"><h3 id="lm-t">Editar limite</h3><button type="button" id="lm-x" aria-label="Fechar">×</button></div>
+    <label class="f" for="lm-txt">Frase</label>
+    <input type="text" id="lm-txt" maxlength="70" placeholder="Ex.: Comer fora até três vezes por mês">
+    <label class="f">Quantas vezes por mês</label>
+    <div class="lmn"><button type="button" id="lm-m" aria-label="Menos">−</button><b id="lm-n">2</b><button type="button" id="lm-p" aria-label="Mais">+</button></div>
+    <div class="err" id="lm-err"></div>
+    <button class="btn pri" id="lm-ok">Guardar</button>
+    <button type="button" class="lnk" id="lm-del">Apagar este limite</button>
+  </form>
+</dialog>
 <dialog id="cf">
   <form method="dialog">
     <p id="cf-msg"></p>
@@ -1134,10 +1180,11 @@ let lastRV='';
 function render(){
   renderHead();
   const rv=view+cur;if(rv!==lastRV){lastRV=rv;const sec=$('#v-'+view);sec.classList.add('anim');clearTimeout(render.t);render.t=setTimeout(()=>sec.classList.remove('anim'),900)}
-  for(const v of ['resumo','movs','orc','def'])$('#v-'+v).hidden=v!==view;
+  for(const v of ['resumo','movs','orc','lim','def'])$('#v-'+v).hidden=v!==view;
   document.querySelector('header').classList.toggle('compact',view!=='resumo');
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  ({resumo:renderResumo,movs:renderMovs,orc:renderOrc,def:renderDef})[view]();
+  ({resumo:renderResumo,movs:renderMovs,orc:renderOrc,lim:renderLim,def:renderDef})[view]();
+  $('#gear').classList.toggle('on',view==='def');
 }
 
 let toastT;
@@ -1339,6 +1386,37 @@ $('#st-del').addEventListener('click',async()=>{const n=stN,r=L.rows[n];if(!r)re
 });
 $('#prev').addEventListener('click',()=>{cur=shiftYm(cur,-1);dayF='';render()});
 $('#next').addEventListener('click',()=>{cur=shiftYm(cur,1);dayF='';render()});
+
+/* Limites */
+const LIM0=[['🥤','Comprar até dois refrigerantes por mês',2],['🍬','Comprar até dois doces por mês',2],['⚡','Comprar até duas Red Bull por mês',2],['🍽️','Comer fora até três vezes por mês',3],['🥙','Comer kebab até duas vezes por mês',2]];
+function lim(){let o=S.logos.__lim;if(!o||!Array.isArray(o.l)){o=S.logos.__lim={l:LIM0.map(([e,t,n],i)=>({id:'l'+i,e,t,n})),u:{}}}if(!o.u)o.u={};return o}
+const limUsed=(o,id)=>((o.u[cur]||{})[id])||0;
+function renderLim(){
+  const o=lim();let ok=0;
+  $('#lims').innerHTML=o.l.map(x=>{const u=limUsed(o,x.id);if(u<=x.n)ok++;
+    let q='';for(let i=0;i<Math.max(x.n,u);i++)q+=`<button type="button" class="lq ${i<u?(i<x.n?'on':'over'):''}" data-q="${i}" aria-label="${i<u?'Desmarcar':'Marcar'} ${i+1}"></button>`;
+    if(u>=x.n)q+=`<button type="button" class="lq more" data-q="${u}" aria-label="Marcar mais uma (passa o limite)">+</button>`;
+    const st=u<x.n?(u?'Faltam '+(x.n-u):'Ainda nenhum'):u===x.n?'Limite atingido':'Passaste '+(u-x.n);
+    return `<div class="lmc ${u>x.n?'bad':u===x.n?'full':''}" data-l="${esc(x.id)}"><div class="lmh"><span class="lme">${esc(x.e||'🎯')}</span><b>${esc(x.t)}</b><button type="button" class="lmed" aria-label="Editar">✎</button></div><div class="lqs">${q}</div><small>${u} de ${x.n} · ${st}</small></div>`}).join('')||'<p class="empty">Ainda não tens limites. Adiciona o primeiro.</p>';
+  $('#limsum').innerHTML=o.l.length?`<div class="lmsum"><b>${ok} de ${o.l.length}</b><span>${ok===o.l.length?'limites cumpridos este mês 👏':'limites dentro do combinado este mês'}</span></div>`:'';
+}
+$('#lims').addEventListener('click',e=>{const c=e.target.closest('[data-l]');if(!c)return;const o=lim(),x=o.l.find(y=>y.id===c.dataset.l);if(!x)return;
+  if(e.target.closest('.lmed'))return openLim(x);
+  const b=e.target.closest('[data-q]');if(!b)return;hap();
+  const i=+b.dataset.q,u=limUsed(o,x.id),nu=i<u?i:i+1;
+  const m=o.u[cur]||(o.u[cur]={});if(nu)m[x.id]=nu;else delete m[x.id];if(!Object.keys(m).length)delete o.u[cur];
+  save();renderLim();if(nu>x.n&&nu>u)toast('Passaste o limite: '+x.t.toLowerCase())});
+let limE=null,limN=2;
+function openLim(x){limE=x||null;limN=x?x.n:2;$('#lm-t').textContent=x?'Editar limite':'Novo limite';$('#lm-txt').value=x?x.t:'';$('#lm-n').textContent=limN;$('#lm-err').textContent='';$('#lm-del').hidden=!x;$('#lm').showModal()}
+$('#lm-add').addEventListener('click',()=>openLim());
+$('#lm-x').addEventListener('click',()=>$('#lm').close());
+$('#lm-m').addEventListener('click',()=>{limN=Math.max(1,limN-1);$('#lm-n').textContent=limN;hap()});
+$('#lm-p').addEventListener('click',()=>{limN=Math.min(30,limN+1);$('#lm-n').textContent=limN;hap()});
+$('#lmf').addEventListener('submit',e=>{const t=$('#lm-txt').value.trim();if(!t){e.preventDefault();$('#lm-err').textContent='Escreve a frase do limite.';return}
+  const o=lim();if(limE){limE.t=t;limE.n=limN}else o.l.push({id:uid(),e:'🎯',t,n:limN});save();renderLim();toast(limE?'Limite atualizado.':'Limite adicionado.')});
+$('#lm-del').addEventListener('click',async()=>{const x=limE;if(!x)return;$('#lm').close();if(!await ask('Apagar o limite «'+x.t+'»?','Apagar'))return;
+  const o=lim(),i=o.l.indexOf(x);if(i<0)return;o.l.splice(i,1);save();renderLim();toast('Limite apagado',()=>{o.l.splice(i,0,x);save();renderLim()})});
+$('#gear').addEventListener('click',()=>{view='def';dayF='';render();window.scrollTo(0,0)});
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){view=b.dataset.v;dayF='';render();window.scrollTo(0,0)}});
 $('#q').addEventListener('input',renderMovs);
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMovs()});
