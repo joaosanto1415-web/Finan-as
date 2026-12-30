@@ -1430,7 +1430,7 @@ function suggest(n){if(!editId){const l=S.tx.filter(x=>x.t==='out'&&x.m===n).sor
   if(!e)return;if(S.cats.out.some(c=>c.n===e.cat))fCat=e.cat;
   if(!$('#f-amt').value&&!editId){$('#f-amt').value=fmtA(e.amt);showRes();const a=$('#sheet .amt');a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')}}
 function openSheet(x){
-  apPend=null;editId=x?x.id:null;fType=x?x.t:'out';fCat=x?x.cat:null;fM=x?x.m||'':'';
+  apPend=null;fQR=null;editId=x?x.id:null;fType=x?x.t:'out';fCat=x?x.cat:null;fM=x?x.m||'':'';
   fPhotos=[];fDirty=false;renderFat();
   if(x&&x.f)idb.get(pk(x.id)).then(v=>{
     if(v&&v.length){if(editId===x.id&&!fDirty){fPhotos=v;renderFat()}return}
@@ -1461,6 +1461,7 @@ $('#txf').addEventListener('submit',e=>{
   if(fDirty){const t2=S.tx.find(x=>x.id===tid);if(t2)t2.pd=1;(fPhotos.length?idb.set(pk(tid),fPhotos):idb.del(pk(tid))).then(()=>schedSync(),()=>toast('Não foi possível guardar a foto da fatura'))}
   {const tx2=S.tx.find(x=>x.id===tid);if(tx2&&S.syn){const want=fType==='out'&&$('#f-split').checked;if(want||isSplit(tx2))setSplit(tx2,want)}}
   let fx='';if(!editId&&$('#f-rep').checked){recs().push({id:uid(),t:fType,amt,cat:fCat,m:rec.m,note:rec.note,...(rec.w?{w:rec.w}:{}),day:+date.slice(8,10),from:ymOf(date),done:[ymOf(date)],on:true});fx=' e repetida todos os meses'}
+  if(fQR&&!editId&&rec.m&&nifStore(fQR.nif)!==rec.m)putCasa('nif',fQR.nif,{m:rec.m});
   if(apPend&&!editId){apLearn(apPend,rec.m,fCat,rec.note,rec.w);apDone(apPend.id);apPend=null}
   save();$('#sheet').close();cur=ymOf(date);render();hap();
   const bn=fType==='out'?budgetNote(fCat,before,catSum()):'';
@@ -1690,7 +1691,35 @@ async function addFiles(e){
   const fs=[...e.target.files];e.target.value='';
   for(const f of fs){try{fPhotos.push(await shrink(f));fDirty=true}catch(err){toast('Não consegui abrir essa imagem')}}
   renderFat();
+  if(fs[0]&&!editId&&!fQR)readFatura(fs[0]);
 }
+/* ---------- fatura: ler o código QR da AT ---------- */
+let qrLib=null,fQR=null;
+const loadQR=()=>qrLib||(qrLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='jsqr.js';s.onload=()=>res(window.jsQR);s.onerror=()=>{qrLib=null;rej(new Error('jsqr'))};document.head.appendChild(s)}));
+const imgOf=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej()};i.src=u});
+async function scanQR(f){const jsQR=await loadQR(),img=await imgOf(f),W=img.naturalWidth,H=img.naturalHeight;
+  for(const [y0,hh,mx] of [[0,1,800],[0,1,1200],[.4,.6,900],[.4,.6,1400],[0,1,1800],[0,.6,1200]]){
+    const sy=Math.round(H*y0),sh=Math.round(H*hh),k=Math.min(1,mx/Math.max(W,sh)),w=Math.round(W*k),h=Math.round(sh*k);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,sy,W,sh,0,0,w,h);
+    const q=jsQR(g.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(q&&q.data)return q.data;
+    await new Promise(r=>setTimeout(r,0))}
+  return null}
+function parseAT(t){if(!/^A:\d{9}\*/.test(t||''))return null;const o={};for(const p of t.split('*')){const i=p.indexOf(':');if(i>0)o[p.slice(0,i)]=p.slice(i+1)}
+  const tot=parseFloat(String(o.O||'').replace(',','.')),d=o.F||'';if(!(tot>0)||!/^\d{8}$/.test(d))return null;
+  return{nif:o.A,amt:Math.round(tot*100),date:d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8),doc:o.D||'',id:o.G||''}}
+const nifStore=n=>{const r=C.rows['nif:'+n];return r&&!r.del?r.d.m||'':''};
+async function readFatura(f){let t=null;
+  try{t=await scanQR(f)}catch(e){console.info('qr',e)}
+  if(!$('#sheet').open||editId)return;
+  const a=parseAT(t);
+  if(!a){toast(t?'O código QR não é de uma fatura portuguesa. Preenche à mão.':'Não encontrei o código QR da fatura. Preenche à mão.');return}
+  fQR=a;const nc=a.doc==='NC';
+  if(nc){fType='in';if(S.cats.in.some(c=>c.n==='Reembolso'))fCat='Reembolso'}else fType='out';
+  $('#f-amt').value=fmtA(a.amt);$('#f-date').value=a.date;showRes();
+  const m=!nc&&nifStore(a.nif);if(m){fM=m;const mm=merchOf(m);if(mm&&S.cats.out.some(c=>c.n===mm.cat))fCat=mm.cat;suggest(m)}
+  renderFormCats();const el=$('#sheet .amt');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');hap();
+  const dl=dOf(a.date).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','');
+  toast((nc?'Nota de crédito lida: ':'Fatura lida: ')+money(a.amt)+' · '+dl+(m?' · '+m:nc?'':'. Escolhe a loja: a app fica a saber para a próxima.'))}
 $('#f-file').addEventListener('change',addFiles);
 $('#f-cam').addEventListener('change',addFiles);
 $('#f-fat').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;phI=+b.dataset.ph;$('#ph-img').src=fUrls[phI];$('#ph-del').hidden=false;$('#ph').showModal()});
@@ -1840,7 +1869,7 @@ $('#gcf').addEventListener('submit',e=>{e.preventDefault();const v=evalAmt($('#g
 async function syncCasa(sb){
   if(C.miss&&Date.now()-C.miss<3e5)return false;
   const ds=Object.entries(C.dirty);
-  const nw=([k])=>/^lim/.test(k)?'limBad':/^cat:/.test(k)?'catBad':/^orc:/.test(k)?'orcBad':'';
+  const nw=([k])=>/^lim/.test(k)?'limBad':/^cat:/.test(k)?'catBad':/^(orc|nif):/.test(k)?'orcBad':'';
   for(const f of ['','limBad','catBad','orcBad']){const grp=ds.filter(x=>nw(x)===f);if(!grp.length)continue;const rows=grp.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
     const {error}=await sb.from('partilha').upsert(rows,{onConflict:'tipo,id'});
     if(error){if(f&&/23514|check constraint/i.test((error.code||'')+' '+(error.message||''))){C[f]=1;continue}throw error}

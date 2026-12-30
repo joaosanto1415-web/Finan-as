@@ -15,6 +15,7 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 ## Ficheiros
 - `index.html`: a app inteira (HTML, CSS e JS num ficheiro, script dentro de `{ }`). Logótipos das lojas embutidos como data URIs (`BUILTIN`).
 - `supabase.js`: supabase-js 2.119.2 (UMD), servido localmente.
+- `jsqr.js`: jsQR 1.4.0 minificado (leitura do QR das faturas).
 - `sw.js`: service worker (cache da app). Mudar `const C='financas-vN'` quando houver alterações grandes, para forçar a atualização.
 - `manifest.webmanifest`, `icon-*.png`: instalação no ecrã principal.
 - `supabase/*.sql`: tabelas, regras RLS, permissões, já aplicadas por esta ordem.
@@ -46,6 +47,8 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Definições (#v-def) em secções `<details class="dsec" data-s=...>` (perfil, contas, cats, fixas, lojas, notif, apple, serv, copia, inst, apagar); `openDefSec(k)` abre uma. Resumos dinâmicos nos `#ds-*` em `renderDef()`.
 - Saldo real: `S.logos.__sal` {c|r: {v, d, ts}} (Definições → Contas e saldos). `walBal(w,E)` parte desse valor e soma/subtrai os movimentos dessa carteira; tocar no cartão do saldo (páginas 1 e 2) abre a secção.
 - Orçamentos: "Casa a dois" (`#corc`, partilha tipo `orc` id `casa`, dados {v}; precisa de `supabase/10_casa.sql`, aviso `C.orcBad`) soma as despesas a meias do mês. "Pagamentos que se repetem" (`subsList`): mesma loja/nota em ≥3 dos últimos 6 meses com valor quase igual (±3%, ±25% em Contas/Casa), sem Supermercado/Restauração; fixas entram sempre.
+- Fatura por foto (código QR da AT): ao tirar/escolher a primeira foto no formulário novo, `readFatura()` carrega `jsqr.js` (jsQR 1.4.0, Apache-2.0, só quando é preciso) e tenta ler o QR em vários tamanhos (`scanQR`). `parseAT()` tira o NIF (A), tipo (D; NC = nota de crédito → receita), data (F) e total (O). Tudo no telemóvel, sem servidor.
+  Loja pelo NIF: partilha tipo `nif` (id = NIF, dados {m}), gravado ao guardar o movimento; os dois telemóveis aprendem. Precisa de `supabase/10_casa.sql` (já inclui `nif`).
 - Testes: as secções das Definições começam fechadas; os scripts abrem-nas com um addInitScript.
 
 ## Relatório semanal por email (a funcionar)
