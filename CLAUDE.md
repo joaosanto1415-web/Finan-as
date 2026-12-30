@@ -39,6 +39,8 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Separador "Limites" (#v-lim, nav data-v=lim): limites partilhados pelos dois, na tabela `partilha` (tipo `lim`: dados {e,t,n,o}; tipo `limu`: id `AAAA-MM:<limite>:<perfil>`, dados {k,p}). Precisa de `supabase/06_limites.sql` (acrescenta os tipos à regra da tabela); sem ele a app mostra um aviso e guarda só no telemóvel. Cada um só desmarca os seus quadrados. A versão antiga em `S.logos.__lim` é migrada por `limInit()`. Definições passaram para o botão ⚙️ no cabeçalho (#gear).
 
 - Categorias partilhadas: tipo `cat` na `partilha` (id `out|in:<nome em minúsculas>`, dados {t,n,c}). `catSync()` (no fim do `syncCasa` dentro do `doSync`) junta as dos dois em `S.cats` e aplica apagados; `catPut()` ao adicionar/remover. Precisa de `supabase/07_categorias.sql`; sem ele aparece um aviso em Definições (`C.catBad`). Orçamentos continuam por pessoa.
+- Cartão refeição: cada movimento tem `w` ('' conta corrente, 'r' cartão refeição; coluna `transactions.conta`, `supabase/08_cartao_refeicao.sql`). `wOf(x)` também conta como 'r' as receitas de categorias com "refei". Sem a coluna, `doSync` reenvia sem ela (`syn.noW`) e tenta de novo de 5 em 5 minutos.
+  O cartão do saldo tem 3 páginas (`wPg`: Tudo, Conta corrente, Cartão refeição; `renderWal()`, pontos `#wdots`); deslizar no cartão muda de página (o mês muda só pelas setas). No formulário, botão `#f-wal`, lembrado por loja em `suggest()`.
 
 ## Relatório semanal por email (a funcionar)
 - Edge Function `supabase/functions/relatorio-semanal`, a enviar pela Brevo (segredos `BREVO_API_KEY` e `SENDER_EMAIL`; o Mailjet só é usado se existirem `MAILJET_API_KEY` e `MAILJET_SECRET_KEY`).
