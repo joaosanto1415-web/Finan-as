@@ -422,6 +422,16 @@ dialog>form::before{content:"";display:block;width:38px;height:5px;border-radius
 .stk em{font-style:normal;font-size:28px}.stk b{display:block}.stk small{color:var(--mut)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 dialog.tall{min-height:80vh}
+.apc{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;background:linear-gradient(135deg,#1d1d1f,#3a3a3c);color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;position:relative}
+.apc i{font-style:normal;width:40px;height:40px;border-radius:12px;background:#fff;color:#000;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.apc b{display:block;font-size:15px}.apc small{display:block;opacity:.75;font-size:13px}.apc .n{margin-left:auto;background:#f26b1d;border-radius:12px;min-width:24px;height:24px;display:grid;place-items:center;font-weight:700;font-size:13px;padding:0 7px}
+.api{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.api .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.api small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.api .a{font-weight:700}.api .bt{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
+.api .bt button{flex:1;height:38px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);font-weight:600;font-size:14px;color:var(--ink)}
+.api .bt .ok{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.apcode{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:6px}.apcode small{display:block;color:var(--mut);font-size:12.5px}
+.apcode code{display:block;font-size:13px;word-break:break-all;margin-top:4px;user-select:all;-webkit-user-select:all}
 .duoc{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;background:linear-gradient(135deg,#fdf1f6,#eef4ff);border-radius:18px;padding:12px 14px;margin-bottom:10px;color:var(--ink);position:relative}
 .duoc .avs{display:flex;flex:none}.duoc .avs .lkav{width:36px;height:36px;font-size:15px;border:2px solid var(--bg);box-shadow:none}.duoc .avs .lkav+.lkav{margin-left:-10px}
 .duoc b{display:block;font-size:15px}.duoc small{display:block;color:var(--mut);font-size:13px}
@@ -570,6 +580,7 @@ dialog.tall{min-height:80vh}
 
   <section id="v-resumo">
     <div class="qa"><button id="qa-out"><i><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i>Despesa</button><button id="qa-in"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i>Receita</button><button id="qa-cam"><i><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>Fatura</button><button id="rep-open"><i><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z M15 2v5h5 M9 12h8 M9 16h5"/></svg></i>Relatório</button><button id="wr-open"><i><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9.3l-4.5 3.9L17 19l-5-3.1L7 19l1.5-5.8L4 9.3l5.8-.7z"/></svg></i>Histórias</button></div>
+    <div id="ap-card"></div>
     <div id="duo-card"></div>
     <div id="celeb"></div>
     <div id="repcard"></div>
@@ -646,6 +657,17 @@ dialog.tall{min-height:80vh}
       <button class="btn" id="nt-test">Enviar notificação de teste</button>
       <button class="btn dan" id="nt-off">Desligar neste telemóvel</button>
     </div>
+
+    <h2>Apple Pay</h2>
+    <p class="note" id="ap-note"></p>
+    <div id="ap-box" hidden>
+      <div class="apcode"><small>O teu código pessoal (só aparece agora)</small><code id="ap-tok"></code></div>
+      <button class="btn pri" id="ap-copy">Copiar código</button>
+      <button class="btn" id="ap-curl">Copiar endereço do atalho</button>
+      <button class="btn" id="ap-ckey">Copiar chave pública (apikey)</button>
+    </div>
+    <button class="btn pri" id="ap-gen">Gerar código para o atalho</button>
+    <button class="btn dan" id="ap-rev" hidden>Revogar código</button>
 
     <h2>Servidor</h2>
     <div class="tot" style="margin-top:0"><span id="sync-line"></span></div>
@@ -863,6 +885,14 @@ dialog.tall{min-height:80vh}
   </form>
 </dialog>
 
+<dialog id="ap" class="tall">
+  <form id="apf">
+    <div class="dh"><h3>Por confirmar</h3><button type="button" id="ap-x" aria-label="Fechar">×</button></div>
+    <p class="note">Pagamentos com Apple Pay. Confirma, corrige ou ignora. A app aprende a loja e a categoria de cada comerciante.</p>
+    <div id="ap-list"></div>
+    <button type="button" class="btn pri" id="ap-all">Confirmar todos</button>
+  </form>
+</dialog>
 <dialog id="duo" class="tall">
   <form id="duof">
     <div class="dh"><h3>A dois</h3><button type="button" id="duo-x" aria-label="Fechar">×</button></div>
@@ -1145,7 +1175,7 @@ function budgetNote(cat,before,after){const b=S.budgets[cat];if(!b)return '';
   if(before<=b&&after>b)return ' Atenção: passaste o orçamento de '+cat+'.';
   if(before<b*.8&&after>=b*.8)return ' Já usaste '+Math.round(after/b*100)+'% do orçamento de '+cat+'.';return ''}
 function renderResumo(){
-  renderDuoCard();renderCeleb();renderIns();renderCal();
+  renderApCard();renderDuoCard();renderCeleb();renderIns();renderCal();
   const lw=lastWeek(),lws=ymd(lw);
   if(S.repSeen!==lws&&S.tx.some(x=>x.date<=ymd(addD(lw,6)))){const r=report(lw);
     $('#repcard').innerHTML=`<button class="repc" id="rep-new"><b>O relatório da semana passada está pronto</b><span>${esc(weekLabel(lw))} · Gastaste ${money(r.tot)}</span></button>`}
@@ -1198,7 +1228,7 @@ function renderOrc(){
   $('#budtot').textContent=money(ts)+(tb?' / '+money(tb):'');
 }
 function renderDef(){
-  const st=sync.st;
+  const st=sync.st;renderApSet();
   $('#sync-line').textContent={off:'Servidor indisponível neste endereço. Os dados ficam só neste telemóvel.',login:'Ainda não entraste no servidor. Os dados ficam só neste telemóvel.',busy:'A sincronizar…',ok:'Sincronizado às '+new Date(sync.at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}),err:'Erro ao sincronizar. Volta a tentar daqui a pouco.',offline:'Sem internet. As alterações são enviadas quando a ligação voltar.'}[st]||'';
   const inS=!!sync.uid;
   $('#sv-login').hidden=inS||st==='off';$('#sv-now').hidden=!inS;$('#sv-pw').hidden=!inS;$('#sv-out').hidden=!inS;
@@ -1285,7 +1315,7 @@ function suggest(n){if(!editId){const l=S.tx.filter(x=>x.t==='out'&&x.m===n).sor
   if(!e)return;if(S.cats.out.some(c=>c.n===e.cat))fCat=e.cat;
   if(!$('#f-amt').value&&!editId){$('#f-amt').value=fmtA(e.amt);showRes();const a=$('#sheet .amt');a.classList.remove('flash');void a.offsetWidth;a.classList.add('flash')}}
 function openSheet(x){
-  editId=x?x.id:null;fType=x?x.t:'out';fCat=x?x.cat:null;fM=x?x.m||'':'';
+  apPend=null;editId=x?x.id:null;fType=x?x.t:'out';fCat=x?x.cat:null;fM=x?x.m||'':'';
   fPhotos=[];fDirty=false;renderFat();
   if(x&&x.f)idb.get(pk(x.id)).then(v=>{
     if(v&&v.length){if(editId===x.id&&!fDirty){fPhotos=v;renderFat()}return}
@@ -1316,6 +1346,7 @@ $('#txf').addEventListener('submit',e=>{
   if(fDirty){const t2=S.tx.find(x=>x.id===tid);if(t2)t2.pd=1;(fPhotos.length?idb.set(pk(tid),fPhotos):idb.del(pk(tid))).then(()=>schedSync(),()=>toast('Não foi possível guardar a foto da fatura'))}
   {const tx2=S.tx.find(x=>x.id===tid);if(tx2&&S.syn){const want=fType==='out'&&$('#f-split').checked;if(want||isSplit(tx2))setSplit(tx2,want)}}
   let fx='';if(!editId&&$('#f-rep').checked){recs().push({id:uid(),t:fType,amt,cat:fCat,m:rec.m,note:rec.note,...(rec.w?{w:rec.w}:{}),day:+date.slice(8,10),from:ymOf(date),done:[ymOf(date)],on:true});fx=' e repetida todos os meses'}
+  if(apPend&&!editId){apLearn(apPend,rec.m,fCat,rec.note,rec.w);apDone(apPend.id);apPend=null}
   save();$('#sheet').close();cur=ymOf(date);render();hap();
   const bn=fType==='out'?budgetNote(fCat,before,catSum()):'';
   toast((editId?'Movimento atualizado.':(fType==='in'?'Receita':'Despesa')+' de '+money(amt)+' guardada'+fx+'.')+bn);
@@ -1498,7 +1529,7 @@ document.querySelectorAll('.addcat').forEach(f=>f.addEventListener('submit',e=>{
   const c={n,c:PALETTE[S.cats[t].length%PALETTE.length]};S.cats[t].push(c);catPut(t,c);inp.value='';save();render();
 }));
 
-const backup=()=>{const {syn,emailDirty,keyWrap,push,duoSeen,...rest}=S;return JSON.stringify({app:'financas',...rest,lojas:Object.values(L.rows).filter(r=>!r.del)},null,1)};
+const backup=()=>{const {syn,emailDirty,keyWrap,push,duoSeen,pend,pendDone,ap,apMiss,...rest}=S;return JSON.stringify({app:'financas',...rest,lojas:Object.values(L.rows).filter(r=>!r.del)},null,1)};
 function download(name,text,type){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('Não foi possível descarregar. Usa “Copiar”.')}
 }
@@ -1720,6 +1751,72 @@ function catSync(){if(!me||!S||!S.syn||!C.got)return false;let ch=false;
     for(const r of casaL('cat'))if(r.d.t===t&&r.d.n&&!L.some(c=>catId(t,c.n)===r.id)){L.push({n:r.d.n,c:r.d.c||PALETTE[L.length%PALETTE.length]});ch=true}}
   if(ch)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   return ch}
+/* ---------- Apple Pay (atalho → tabela pendentes) ---------- */
+const AP_FN=()=>SB_URL+'/rest/v1/rpc/registar_pagamento';
+const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const nrmM=t=>nrm(t).replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();
+const titleC=t=>String(t||'').toLowerCase().replace(/(^|[\s\-\/])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()).trim();
+const apMap=()=>S.logos.__apm||(S.logos.__apm={});
+function apGuess(p){const k=nrmM(p.comerciante),L1=apMap()[k];let m='',cat='',note='';
+  if(L1){m=L1.m||'';cat=L1.cat||'';note=L1.note||''}
+  else{let best=null;for(const g of allMerch())for(const x of g.list){const n=nrm(x.n);if(n.length>=3&&(' '+k+' ').includes(' '+n+' ')&&(!best||n.length>nrm(best.n).length))best=x}
+    if(best){m=best.n;cat=best.cat||''}else note=titleC(p.comerciante)||'Apple Pay'}
+  if(m&&!cat){const l=S.tx.filter(x=>x.t==='out'&&x.m===m).sort(byDate)[0];if(l)cat=l.cat}
+  if(!S.cats.out.some(c=>c.n===cat))cat=S.cats.out.some(c=>c.n==='Outros')?'Outros':S.cats.out[0].n;
+  const wl=(S.logos.__apw||{})[nrm(p.cartao)];
+  const w=wl!=null?wl:/refei|edenred|pluxee|sodexo|ticket|coverflex|euroticket/i.test(p.cartao||'')?'r':'';
+  return{m,cat,note,w,date:ymd(new Date(p.criado)),amt:p.valor_cents}}
+function apLearn(p,m,cat,note,w){apMap()[nrmM(p.comerciante)]={m,cat,...(m?{}:{note})};if(p.cartao)(S.logos.__apw||(S.logos.__apw={}))[nrm(p.cartao)]=w||''}
+function apDone(id){S.pend=(S.pend||[]).filter(x=>x.id!==id);(S.pendDone||(S.pendDone=[])).push(id)}
+function apAdd(p,g){const x={id:uid(),t:'out',amt:g.amt,cat:g.cat,date:g.date,note:g.note||'',m:g.m||'',ts:Date.now()};if(g.w)x.w=g.w;S.tx.push(x);apLearn(p,g.m,g.cat,g.note,g.w);apDone(p.id);return x}
+function renderApCard(){const el=$('#ap-card'),l=S.pend||[];if(!me||!S.syn||!l.length){el.innerHTML='';return}
+  const p=l[l.length-1],g=apGuess(p);
+  el.innerHTML=`<button class="apc" id="ap-open"><i>Pay</i><span><b>${l.length===1?'1 pagamento por confirmar':l.length+' pagamentos por confirmar'}</b><small>${esc(money(p.valor_cents))} · ${esc(g.m||g.note)}</small></span><span class="n">${l.length}</span></button>`}
+function renderAp(){const l=[...(S.pend||[])].reverse();
+  $('#ap-list').innerHTML=l.map(p=>{const g=apGuess(p),d=new Date(p.criado);
+    return `<div class="api" data-ap="${esc(p.id)}">${badge(g.m,g.cat,'out')}<span><span class="t">${esc(g.m||g.note)}</span><small>${esc(g.cat)}${g.w==='r'?' · 🍽️ Cartão refeição':''}</small><small>${esc(d.toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.',''))} ${esc(d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}))} · ${esc(p.comerciante||'?')}${p.cartao?' · '+esc(p.cartao):''}</small></span><span class="a">−${money(p.valor_cents)}</span>
+      <div class="bt"><button type="button" class="ok" data-k="ok">Confirmar</button><button type="button" data-k="ed">Corrigir</button><button type="button" data-k="no">Ignorar</button></div></div>`}).join('')||'<p class="empty">Está tudo confirmado 👌</p>';
+  $('#ap-all').hidden=l.length<2}
+let apPend=null;
+$('#ap-card').addEventListener('click',e=>{if(e.target.closest('#ap-open')){renderAp();$('#ap').showModal()}});
+$('#ap-x').addEventListener('click',()=>$('#ap').close());
+$('#apf').addEventListener('submit',e=>e.preventDefault());
+$('#ap-list').addEventListener('click',async e=>{const b=e.target.closest('[data-k]'),it=e.target.closest('[data-ap]');if(!b||!it)return;
+  const p=(S.pend||[]).find(x=>x.id===it.dataset.ap);if(!p)return;const g=apGuess(p);hap();
+  if(b.dataset.k==='ok'){const x=apAdd(p,g);save();render();renderAp();toast('Registado: '+money(x.amt)+' · '+(x.m||x.note||x.cat))}
+  else if(b.dataset.k==='no'){apDone(p.id);save();render();renderAp();toast('Pagamento ignorado',()=>{apUndo(p)})}
+  else{$('#ap').close();openSheet();apPend=p;fType='out';fCat=g.cat;fM=g.m;$('#f-amt').value=fmtA(g.amt);$('#f-date').value=g.date;$('#f-note').value=g.note||'';$('#f-notebox').hidden=!g.note;$('#f-wal').checked=g.w==='r';$('#sh-title').textContent='Confirmar pagamento';showRes();renderFormCats()}
+  if(!(S.pend||[]).length)$('#ap').close()});
+function apUndo(p){S.pendDone=(S.pendDone||[]).filter(i=>i!==p.id);(S.pend||(S.pend=[])).push(p);S.pend.sort((a,b)=>a.criado<b.criado?-1:1);save();render()}
+$('#ap-all').addEventListener('click',()=>{const l=[...(S.pend||[])];let t=0;for(const p of l){t+=apAdd(p,apGuess(p)).amt}save();render();$('#ap').close();hap();toast(l.length+' pagamentos registados ('+money(t)+')')});
+async function syncPend(sb,D){
+  if(D.apMiss&&Date.now()-D.apMiss<3e5)return;
+  const done=D.pendDone||[];
+  if(done.length){const {error}=await sb.from('pendentes').delete().in('id',done);if(error)throw error;D.pendDone=(D.pendDone||[]).filter(i=>!done.includes(i))}
+  const {data,error}=await sb.from('pendentes').select('*').order('criado',{ascending:true}).limit(300);if(error)throw error;
+  const dn=new Set(D.pendDone||[]),before=(D.pend||[]).length;D.pend=data.filter(p=>!dn.has(p.id));delete D.apMiss;
+  if(D.pend.length>before&&D===S&&document.visibilityState==='visible')hap()}
+function renderApSet(){const on=!!S.ap,can=!!S.syn;
+  $('#ap-note').innerHTML=!can?'Para ligar, entra primeiro no servidor (mais abaixo).':S.apMiss?'Falta correr o ficheiro <b>09_apple_pay.sql</b> no Supabase.':on?'Ligado desde '+esc(new Date(S.ap).toLocaleDateString('pt-PT',{day:'numeric',month:'long'}))+'. Os pagamentos com Apple Pay aparecem no Resumo para confirmares. Gerar um código novo desliga o anterior.':'Cada pagamento com Apple Pay aparece no Resumo para confirmares. Gera um código e cola-o num atalho do iPhone (Atalhos → Automação → Transação). O código só deixa acrescentar pagamentos por confirmar.';
+  $('#ap-gen').hidden=!can;$('#ap-gen').textContent=on?'Gerar código novo':'Gerar código para o atalho';$('#ap-rev').hidden=!can||!on;if(!can)$('#ap-box').hidden=true}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+$('#ap-gen').addEventListener('click',async()=>{if(!me||!S.syn)return;
+  if(S.ap&&!await ask('Gerar um código novo? O atalho com o código antigo deixa de funcionar e tens de colar o novo.','Gerar'))return;
+  const b=$('#ap-gen');b.disabled=true;
+  try{const sb=sbFor(me.id),{data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Entra primeiro no servidor');
+    const tok='fp_'+b64(crypto.getRandomValues(new Uint8Array(30))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tok)));
+    const {error}=await sb.from('atalho_codigos').upsert({user_id:session.user.id,hash:h,criado:new Date().toISOString()},{onConflict:'user_id'});
+    if(error){if(/atalho_codigos|relation|schema cache|42P01|PGRST205/i.test(error.message+' '+error.code)){S.apMiss=Date.now();renderApSet()}throw error}
+    S.ap=Date.now();delete S.apMiss;save();$('#ap-tok').textContent=tok;$('#ap-box').hidden=false;renderApSet();hap();toast('Código criado. Copia-o para o atalho.')}
+  catch(e){toast('Não foi possível criar o código: '+(S.apMiss?'falta correr o 09_apple_pay.sql':errPt(e)))}finally{b.disabled=false}});
+$('#ap-rev').addEventListener('click',async()=>{if(!await ask('Revogar o código? O atalho deixa de conseguir enviar pagamentos.','Revogar'))return;
+  try{const sb=sbFor(me.id),{data:{session}}=await sb.auth.getSession();const {error}=await sb.from('atalho_codigos').delete().eq('user_id',session.user.id);if(error)throw error;
+    delete S.ap;save();$('#ap-box').hidden=true;renderApSet();toast('Código revogado')}catch(e){toast('Não foi possível revogar: '+errPt(e))}});
+const apCopy=async(t,m)=>{try{await navigator.clipboard.writeText(t);hap();toast(m)}catch(e){toast('Não foi possível copiar')}};
+$('#ap-copy').addEventListener('click',()=>apCopy($('#ap-tok').textContent,'Código copiado'));
+$('#ap-curl').addEventListener('click',()=>apCopy(AP_FN(),'Endereço copiado'));
+$('#ap-ckey').addEventListener('click',()=>apCopy(SB_KEY,'Chave pública copiada'));
 /* ---------- notificações ---------- */
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -2023,7 +2120,7 @@ async function syncStores(sb){
 }
 const live={};
 function liveStores(sb,id){if(live[id]||typeof sb.channel!=='function')return;
-  try{live[id]=sb.channel('casa-'+id).on('postgres_changes',{event:'*',schema:'public',table:'stores'},()=>schedSync()).on('postgres_changes',{event:'*',schema:'public',table:'partilha'},()=>schedSync()).subscribe()}catch(e){}}
+  try{live[id]=sb.channel('casa-'+id).on('postgres_changes',{event:'*',schema:'public',table:'stores'},()=>schedSync()).on('postgres_changes',{event:'*',schema:'public',table:'partilha'},()=>schedSync()).on('postgres_changes',{event:'INSERT',schema:'public',table:'pendentes'},()=>schedSync()).subscribe()}catch(e){}}
 function schedSync(){if(!me||!S||!S.syn)return;clearTimeout(sync.t);sync.t=setTimeout(doSync,1200)}
 async function doSync(){
   if(!me||!S||!S.syn)return;const sb=sbFor(me.id);if(!sb)return;
@@ -2056,6 +2153,7 @@ async function doSync(){
     if(D.emailDirty||D.keyWrap||D.nameDirty){const pu={};if(D.emailDirty)pu.report_email=D.email||null;if(D.keyWrap)pu.photo_key=D.keyWrap;if(D.nameDirty&&me)pu.name=me.n;
       const {error}=await sb.from('profiles').update(pu).eq('id',u);if(!error){delete D.emailDirty;delete D.keyWrap;delete D.nameDirty}}
     try{if(S===D)syncDivs();await syncCasa(sb);if(S===D&&catSync())sync.again=true}catch(e){console.info('partilha',e&&e.message);if(/partilha|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))C.miss=Date.now()}
+    try{await syncPend(sb,D)}catch(e){console.info('pendentes',e&&e.message);if(/pendentes|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))D.apMiss=Date.now()}
     try{await syncStores(sb);liveStores(sb,prof.id)}catch(e){console.info('lojas',e&&e.message);if(/stores|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))L.miss=Date.now()}
     for(;;){
       let q=sb.from('transactions').select('*').order('updated_at',{ascending:true}).limit(1000);if(syn.pull)q=q.gt('updated_at',syn.pull);
