@@ -664,6 +664,7 @@ dialog.tall{min-height:80vh}
       <button class="btn" id="bk-paste">Restaurar este texto</button>
     </details>
 
+    <p class="note" id="cat-note">As categorias são as mesmas para os dois: o que um acrescenta ou apaga muda também no telemóvel do outro. Os orçamentos continuam a ser de cada um.</p>
     <h2>Categorias de despesa</h2>
     <div class="cats" id="cats-out"></div>
     <form class="addcat" data-t="out"><input class="in" type="text" id="nc-out" placeholder="Nova categoria" maxlength="24"><button class="btn">Adicionar</button></form>
@@ -1176,6 +1177,7 @@ function renderDef(){
   if(me)$('#me-note').textContent='Estás no perfil de '+me.n+'. Os dados de cada perfil ficam separados neste telemóvel. O PIN serve para privacidade entre vocês os dois e não é uma proteção forte.';
   renderRecs();renderNt();
   $('#logos').innerHTML=allMerch().map(g=>`<div class="grp note" style="margin:14px 0 6px">${esc(g.g)}</div><div class="mgrid">${g.list.filter(m=>!m.lk||m.lk===m.n).map(m=>{const r=L.rows[m.n];return `<button class="mi${!m.own&&r&&r.logo?' has':''}" data-lm="${esc(m.n)}">${badge(m.n)}<span>${esc(m.n)}</span></button>`}).join('')}</div>`).join('');
+  $('#cat-note').innerHTML=C.catBad?'<b>As categorias ainda não chegam ao telemóvel da outra pessoa:</b> falta correr o ficheiro <b>07_categorias.sql</b> no Supabase.':'As categorias são as mesmas para os dois: o que um acrescenta ou apaga muda também no telemóvel do outro. Os orçamentos continuam a ser de cada um.';
   for(const t of ['out','in'])$('#cats-'+t).innerHTML=S.cats[t].map((c,i)=>`<span class="chip"><i class="dot" style="background:${esc(c.c)}"></i>${esc(c.n)}<button class="x" data-rc="${t}:${i}" aria-label="Remover ${esc(c.n)}">×</button></span>`).join('');
 }
 let lastRV='';
@@ -1449,7 +1451,7 @@ document.addEventListener('click',async e=>{
   const rc=e.target.closest('[data-rc]');
   if(rc){const[t2,i]=rc.dataset.rc.split(':');const c=S.cats[t2][+i];
     if(S.cats[t2].length<=1){toast('Precisas de pelo menos uma categoria');return}
-    S.cats[t2].splice(+i,1);save();render();toast('Categoria “'+c.n+'” removida',()=>{S.cats[t2].splice(+i,0,c);save();render()})}
+    S.cats[t2].splice(+i,1);catPut(t2,c,true);save();render();toast('Categoria “'+c.n+'” removida',()=>{S.cats[t2].splice(+i,0,c);catPut(t2,c);save();render()})}
 });
 $('#buds').addEventListener('change',e=>{
   const n=e.target.dataset.b;if(!n)return;const v=parseAmt(e.target.value);
@@ -1459,7 +1461,7 @@ document.querySelectorAll('.addcat').forEach(f=>f.addEventListener('submit',e=>{
   e.preventDefault();const t=f.dataset.t,inp=$('#nc-'+t),n=inp.value.trim();
   if(!n)return;
   if(S.cats[t].some(c=>c.n.toLowerCase()===n.toLowerCase())){toast('Essa categoria já existe');return}
-  S.cats[t].push({n,c:PALETTE[S.cats[t].length%PALETTE.length]});inp.value='';save();render();
+  const c={n,c:PALETTE[S.cats[t].length%PALETTE.length]};S.cats[t].push(c);catPut(t,c);inp.value='';save();render();
 }));
 
 const backup=()=>{const {syn,emailDirty,keyWrap,push,duoSeen,...rest}=S;return JSON.stringify({app:'financas',...rest,lojas:Object.values(L.rows).filter(r=>!r.del)},null,1)};
@@ -1658,11 +1660,11 @@ $('#gcf').addEventListener('submit',e=>{e.preventDefault();const v=evalAmt($('#g
 async function syncCasa(sb){
   if(C.miss&&Date.now()-C.miss<3e5)return false;
   const ds=Object.entries(C.dirty);
-  const isL=([k])=>/^lim/.test(k);
-  for(const grp of [ds.filter(x=>!isL(x)),ds.filter(isL)])if(grp.length){const rows=grp.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
+  const nw=([k])=>/^lim/.test(k)?'limBad':/^cat:/.test(k)?'catBad':'';
+  for(const f of ['','limBad','catBad']){const grp=ds.filter(x=>nw(x)===f);if(!grp.length)continue;const rows=grp.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
     const {error}=await sb.from('partilha').upsert(rows,{onConflict:'tipo,id'});
-    if(error){if(grp[0]&&isL(grp[0])&&/23514|check constraint/i.test((error.code||'')+' '+(error.message||''))){C.limBad=1;continue}throw error}
-    if(isL(grp[0]))delete C.limBad;
+    if(error){if(f&&/23514|check constraint/i.test((error.code||'')+' '+(error.message||''))){C[f]=1;continue}throw error}
+    if(f)delete C[f];
     for(const [k,j] of grp)if(C.dirty[k]===j)delete C.dirty[k];saveC()}
   let ch=false;
   for(;;){let q=sb.from('partilha').select('*').order('updated_at',{ascending:true}).limit(500);if(C.pull)q=q.gt('updated_at',C.pull);
@@ -1672,6 +1674,18 @@ async function syncCasa(sb){
     if(data.length<500)break}
   if(!C.got){C.got=1;ch=true}
   if(ch||C.miss){delete C.miss;saveC()}return ch}
+/* categorias partilhadas (tipo cat, id = out|in:nome em minúsculas) */
+const catId=(t,n)=>t+':'+String(n).trim().toLowerCase();
+function catPut(t,c,del){if(S&&S.syn)putCasa('cat',catId(t,c.n),{t,n:c.n,c:c.c},del)}
+function catSync(){if(!me||!S||!S.syn||!C.got)return false;let ch=false;
+  for(const t of ['out','in']){const L=S.cats[t];
+    for(const c of [...L]){const r=C.rows['cat:'+catId(t,c.n)];
+      if(!r)catPut(t,c);
+      else if(r.del){if(L.length>1){L.splice(L.indexOf(c),1);ch=true}}
+      else if(r.d.c&&r.d.c!==c.c){c.c=r.d.c;ch=true}}
+    for(const r of casaL('cat'))if(r.d.t===t&&r.d.n&&!L.some(c=>catId(t,c.n)===r.id)){L.push({n:r.d.n,c:r.d.c||PALETTE[L.length%PALETTE.length]});ch=true}}
+  if(ch)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  return ch}
 /* ---------- notificações ---------- */
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -2002,7 +2016,7 @@ async function doSync(){
     else if(st&&st.categories&&st.updated_at!==syn.setAt){applySet(st,D);syn.set=setJ(D);syn.setAt=st.updated_at}
     if(D.emailDirty||D.keyWrap||D.nameDirty){const pu={};if(D.emailDirty)pu.report_email=D.email||null;if(D.keyWrap)pu.photo_key=D.keyWrap;if(D.nameDirty&&me)pu.name=me.n;
       const {error}=await sb.from('profiles').update(pu).eq('id',u);if(!error){delete D.emailDirty;delete D.keyWrap;delete D.nameDirty}}
-    try{if(S===D)syncDivs();await syncCasa(sb)}catch(e){console.info('partilha',e&&e.message);if(/partilha|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))C.miss=Date.now()}
+    try{if(S===D)syncDivs();await syncCasa(sb);if(S===D&&catSync())sync.again=true}catch(e){console.info('partilha',e&&e.message);if(/partilha|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))C.miss=Date.now()}
     try{await syncStores(sb);liveStores(sb,prof.id)}catch(e){console.info('lojas',e&&e.message);if(/stores|relation|schema cache|42P01|PGRST205/i.test((e&&(e.message||e.code))||''))L.miss=Date.now()}
     for(;;){
       let q=sb.from('transactions').select('*').order('updated_at',{ascending:true}).limit(1000);if(syn.pull)q=q.gt('updated_at',syn.pull);
