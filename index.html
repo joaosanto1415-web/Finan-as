@@ -422,6 +422,26 @@ dialog>form::before{content:"";display:block;width:38px;height:5px;border-radius
 .stk em{font-style:normal;font-size:28px}.stk b{display:block}.stk small{color:var(--mut)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 dialog.tall{min-height:80vh}
+.dsec{border-radius:16px;background:var(--card);margin-bottom:10px;overflow:hidden}
+.dsec summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;min-height:60px}
+.dsec summary::-webkit-details-marker{display:none}
+.dsec summary::after{content:"›";margin-left:auto;font-size:24px;color:var(--mut);transition:transform .2s;line-height:1}
+.dsec[open] summary::after{transform:rotate(90deg)}
+.dsec .di{width:36px;height:36px;border-radius:11px;background:var(--bg);display:grid;place-items:center;font-size:18px;flex:none}
+.dsec .di.ap{background:#1d1d1f;color:#fff;font-size:11px;font-weight:700}
+.dsec .dt{display:flex;flex-direction:column;min-width:0}.dsec .dt b{font-size:16px}
+.dsec .dt small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsb{padding:0 14px 16px}
+.dsb .in,.dsb select,.dsb textarea{background:var(--bg)}
+.dsb .pcard{background:var(--bg)}
+.dsh{font-size:14px;margin:14px 0 6px;color:var(--mut);font-weight:600}
+.corc{background:linear-gradient(135deg,#fdf1f6,#eef4ff);border-radius:18px;padding:14px 16px;margin:4px 0 14px;color:#14161a}
+.corc .h{display:flex;align-items:center;gap:10px}.corc .h b{font-size:16px}.corc .h button{margin-left:auto;border:0;background:#fff;border-radius:14px;padding:6px 12px;font-weight:600;font-size:13px;color:#c94a0c}
+.corc .v{font-size:14px;margin-top:8px;color:#4a5560}.corc .v strong{font-size:20px;color:#14161a}
+.corc .bar{height:10px;background:#ffffffb0;margin-top:8px}.corc .bar i{display:block;height:100%;border-radius:5px;background:#f26b1d}.corc.over .bar i{background:#b3261e}
+.corc form{display:flex;gap:8px;margin-top:10px}.corc form .in{height:42px;background:#fff}.corc form .btn{margin:0;width:auto;min-height:42px}
+.corc small{display:block;font-size:12.5px;color:#5b6670;margin-top:6px}
+.subl .tx{cursor:default}.subtot{display:flex;justify-content:space-between;padding:12px 16px;background:var(--card);border-radius:14px;margin-top:8px;font-size:14px}
 .apc{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;background:linear-gradient(135deg,#1d1d1f,#3a3a3c);color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;position:relative}
 .apc i{font-style:normal;width:40px;height:40px;border-radius:12px;background:#fff;color:#000;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
 .apc b{display:block;font-size:15px}.apc small{display:block;opacity:.75;font-size:13px}.apc .n{margin-left:auto;background:#f26b1d;border-radius:12px;min-width:24px;height:24px;display:grid;place-items:center;font-weight:700;font-size:13px;padding:0 7px}
@@ -581,11 +601,13 @@ dialog.tall{min-height:80vh}
   <section id="v-resumo">
     <div class="qa"><button id="qa-out"><i><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i>Despesa</button><button id="qa-in"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i>Receita</button><button id="qa-cam"><i><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>Fatura</button><button id="rep-open"><i><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z M15 2v5h5 M9 12h8 M9 16h5"/></svg></i>Relatório</button><button id="wr-open"><i><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9.3l-4.5 3.9L17 19l-5-3.1L7 19l1.5-5.8L4 9.3l5.8-.7z"/></svg></i>Histórias</button></div>
     <div id="ap-card"></div>
-    <div id="duo-card"></div>
-    <div id="celeb"></div>
     <div id="repcard"></div>
     <div id="wrcard"></div>
+    <div id="celeb"></div>
+    <div id="duo-card"></div>
     <div id="ins"></div>
+    <div class="hrow"><h2>Últimos movimentos</h2><button id="seeall">Ver todos</button></div>
+    <div class="list" id="recent"></div>
     <h2>Despesas por categoria</h2>
     <div id="donut"></div>
     <div id="bycat"></div>
@@ -597,8 +619,6 @@ dialog.tall{min-height:80vh}
     <div class="seg" id="mseg"><button data-k="out" aria-pressed="true">Despesas</button><button data-k="in" aria-pressed="false">Receitas</button></div>
     <div class="vb" id="months"></div>
     <div class="tot"><span>Saldo acumulado até este mês</span><strong id="acc"></strong></div>
-    <div class="hrow"><h2>Últimos movimentos</h2><button id="seeall">Ver todos</button></div>
-    <div class="list" id="recent"></div>
   </section>
 
   <section id="v-movs" hidden>
@@ -616,10 +636,14 @@ dialog.tall{min-height:80vh}
 
   <section id="v-orc" hidden>
     <div id="streak"></div>
+    <div id="corc"></div>
     <h2>Orçamento mensal</h2>
     <p class="note">Define um limite por categoria. A barra fica vermelha quando passas o limite neste mês. Deixa vazio para não ter limite.</p>
     <div id="buds"></div>
     <div class="tot"><span id="budlbl">Total gasto / orçamentado</span><strong id="budtot"></strong></div>
+    <h2>Pagamentos que se repetem</h2>
+    <p class="note">Subscrições e contas que aparecem todos os meses mais ou menos com o mesmo valor (últimos 6 meses).</p>
+    <div id="subs"></div>
   </section>
 
   <section id="v-lim" hidden>
@@ -631,7 +655,10 @@ dialog.tall{min-height:80vh}
   </section>
 
   <section id="v-def" hidden>
-    <h2>Perfil</h2>
+    <h2>Definições</h2>
+    <details class="dsec" data-s="perfil">
+      <summary><span class="di">👤</span><span class="dt"><b>Perfil</b><small id="ds-perfil">Nome, foto, PIN e Face ID</small></span></summary>
+      <div class="dsb">
     <div class="pcard">
       <button type="button" class="pav" id="me-av" aria-label="Mudar a foto de perfil"></button>
       <div class="pbt"><label class="btn" for="me-file" style="margin:0;cursor:pointer">Mudar foto</label><button type="button" class="btn dan" id="me-rmav" style="margin:0">Remover foto</button></div>
@@ -645,8 +672,50 @@ dialog.tall{min-height:80vh}
     <label class="swrow" id="me-fidw" hidden><span><b>Entrar com Face ID</b><small>Em vez de escreveres o PIN neste telemóvel</small></span><input type="checkbox" switch id="me-fid"></label>
     <button class="btn" id="me-pin">Mudar o meu PIN</button>
     <button class="btn" id="me-sw">Trocar de perfil</button>
-
-    <h2>Notificações</h2>
+      </div>
+    </details>
+    <details class="dsec" data-s="contas">
+      <summary><span class="di">🏦</span><span class="dt"><b>Contas e saldos</b><small id="ds-contas">Saldo real da conta e do cartão refeição</small></span></summary>
+      <div class="dsb">
+    <p class="note">Escreve quanto tens hoje em cada conta (vê no banco ou na app do cartão). A partir daí a app soma e subtrai os teus movimentos e mostra o saldo real no cartão do saldo, no Resumo.</p>
+    <label class="f" for="sal-c">🏦 Conta corrente, hoje</label>
+    <input type="text" id="sal-c" class="in" inputmode="decimal" autocomplete="off">
+    <label class="f" for="sal-r">🍽️ Cartão refeição, hoje</label>
+    <input type="text" id="sal-r" class="in" inputmode="decimal" autocomplete="off">
+    <button class="btn pri" id="sal-ok">Guardar saldos</button>
+    <p class="note" id="sal-note"></p>
+      </div>
+    </details>
+    <details class="dsec" data-s="cats">
+      <summary><span class="di">🏷️</span><span class="dt"><b>Categorias</b><small id="ds-cats">As mesmas para os dois</small></span></summary>
+      <div class="dsb">
+    <p class="note" id="cat-note">As categorias são as mesmas para os dois: o que um acrescenta ou apaga muda também no telemóvel do outro. Os orçamentos continuam a ser de cada um.</p>
+    <h3 class="dsh">Despesa</h3>
+    <div class="cats" id="cats-out"></div>
+    <form class="addcat" data-t="out"><input class="in" type="text" id="nc-out" placeholder="Nova categoria" maxlength="24"><button class="btn">Adicionar</button></form>
+    <h3 class="dsh">Receita</h3>
+    <div class="cats" id="cats-in"></div>
+    <form class="addcat" data-t="in"><input class="in" type="text" id="nc-in" placeholder="Nova categoria" maxlength="24"><button class="btn">Adicionar</button></form>
+      </div>
+    </details>
+    <details class="dsec" data-s="fixas">
+      <summary><span class="di">🔁</span><span class="dt"><b>Despesas e receitas fixas</b><small id="ds-fixas">Lançadas sozinhas todos os meses</small></span></summary>
+      <div class="dsb">
+    <p class="note">Renda, luz, ginásio, ordenado… São lançadas sozinhas todos os meses no dia certo. Para criar uma, ao adicionar um movimento liga “Repetir todos os meses”, ou abre um movimento e escolhe “Tornar fixa”.</p>
+    <div class="list" id="recs"></div>
+      </div>
+    </details>
+    <details class="dsec" data-s="lojas">
+      <summary><span class="di">🏪</span><span class="dt"><b>Lojas e logótipos</b><small id="ds-lojas">Iguais nas duas contas</small></span></summary>
+      <div class="dsb">
+    <p class="note">As lojas e os logótipos são iguais nas duas contas: o que mudares aqui aparece também no telemóvel da outra pessoa. Toca numa loja para lhe pôr uma foto ou mudar o grupo.</p>
+    <button class="btn pri" id="st-new">Adicionar loja</button>
+    <div id="logos"></div>
+      </div>
+    </details>
+    <details class="dsec" data-s="notif">
+      <summary><span class="di">🔔</span><span class="dt"><b>Notificações</b><small id="ds-notif"></small></span></summary>
+      <div class="dsb">
     <p class="note" id="nt-note"></p>
     <button class="btn pri" id="nt-on">Ligar notificações neste telemóvel</button>
     <div id="nt-opts" hidden>
@@ -657,8 +726,11 @@ dialog.tall{min-height:80vh}
       <button class="btn" id="nt-test">Enviar notificação de teste</button>
       <button class="btn dan" id="nt-off">Desligar neste telemóvel</button>
     </div>
-
-    <h2>Apple Pay</h2>
+      </div>
+    </details>
+    <details class="dsec" data-s="apple">
+      <summary><span class="di ap">Pay</span><span class="dt"><b>Apple Pay</b><small id="ds-apple">Pagamentos por confirmar</small></span></summary>
+      <div class="dsb">
     <p class="note" id="ap-note"></p>
     <div id="ap-box" hidden>
       <div class="apcode"><small>O teu código pessoal (só aparece agora)</small><code id="ap-tok"></code></div>
@@ -668,24 +740,22 @@ dialog.tall{min-height:80vh}
     </div>
     <button class="btn pri" id="ap-gen">Gerar código para o atalho</button>
     <button class="btn dan" id="ap-rev" hidden>Revogar código</button>
-
-    <h2>Servidor</h2>
+      </div>
+    </details>
+    <details class="dsec" data-s="serv">
+      <summary><span class="di">☁️</span><span class="dt"><b>Servidor e sincronização</b><small id="ds-serv"></small></span></summary>
+      <div class="dsb">
     <div class="tot" style="margin-top:0"><span id="sync-line"></span></div>
     <button class="btn pri" id="sv-login">Entrar no servidor</button>
     <button class="btn" id="sv-now">Sincronizar agora</button>
     <button class="btn" id="sv-pw">Mudar palavra-passe</button>
     <button class="btn" id="sv-out">Terminar sessão neste telemóvel</button>
     <p class="note">Com sessão iniciada, os movimentos ficam guardados no servidor e aparecem em todos os telemóveis onde entrares. As fotos das faturas são encriptadas antes de sair do telemóvel.</p>
-
-    <h2>Instalar no iPhone</h2>
-    <ol class="steps">
-      <li>Abre esta página no <b>Safari</b>.</li>
-      <li>Toca no botão <b>Partilhar</b> (quadrado com seta para cima).</li>
-      <li>Escolhe <b>Adicionar ao ecrã principal</b> e confirma.</li>
-    </ol>
-    <p class="note">Os dados ficam guardados só neste telemóvel. Faz cópias de segurança de vez em quando.</p>
-
-    <h2>Cópia de segurança</h2>
+      </div>
+    </details>
+    <details class="dsec" data-s="copia">
+      <summary><span class="di">💾</span><span class="dt"><b>Cópias e Excel</b><small id="ds-copia">Cópia de segurança e exportar para Excel</small></span></summary>
+      <div class="dsb">
     <p class="note">A cópia guarda os movimentos, orçamentos e lojas. As fotos das faturas ficam só no telemóvel e não entram na cópia.</p>
     <button class="btn pri" id="bk-dl">Descarregar cópia (.json)</button>
     <button class="btn" id="bk-copy">Copiar cópia para a área de transferência</button>
@@ -697,26 +767,25 @@ dialog.tall{min-height:80vh}
       <textarea id="bk-txt" placeholder="Cola aqui o texto da cópia de segurança"></textarea>
       <button class="btn" id="bk-paste">Restaurar este texto</button>
     </details>
-
-    <p class="note" id="cat-note">As categorias são as mesmas para os dois: o que um acrescenta ou apaga muda também no telemóvel do outro. Os orçamentos continuam a ser de cada um.</p>
-    <h2>Categorias de despesa</h2>
-    <div class="cats" id="cats-out"></div>
-    <form class="addcat" data-t="out"><input class="in" type="text" id="nc-out" placeholder="Nova categoria" maxlength="24"><button class="btn">Adicionar</button></form>
-    <h2>Categorias de receita</h2>
-    <div class="cats" id="cats-in"></div>
-    <form class="addcat" data-t="in"><input class="in" type="text" id="nc-in" placeholder="Nova categoria" maxlength="24"><button class="btn">Adicionar</button></form>
-
-    <h2>Despesas e receitas fixas</h2>
-    <p class="note">Renda, luz, ginásio, ordenado… São lançadas sozinhas todos os meses no dia certo. Para criar uma, ao adicionar um movimento liga “Repetir todos os meses”, ou abre um movimento e escolhe “Tornar fixa”.</p>
-    <div class="list" id="recs"></div>
-
-    <h2>Lojas e logótipos</h2>
-    <p class="note">As lojas e os logótipos são iguais nas duas contas: o que mudares aqui aparece também no telemóvel da outra pessoa. Toca numa loja para lhe pôr uma foto ou mudar o grupo.</p>
-    <button class="btn pri" id="st-new">Adicionar loja</button>
-    <div id="logos"></div>
-
-    <h2>Apagar</h2>
+      </div>
+    </details>
+    <details class="dsec" data-s="inst">
+      <summary><span class="di">📱</span><span class="dt"><b>Instalar no iPhone</b><small id="ds-inst">Adicionar ao ecrã principal</small></span></summary>
+      <div class="dsb">
+    <ol class="steps">
+      <li>Abre esta página no <b>Safari</b>.</li>
+      <li>Toca no botão <b>Partilhar</b> (quadrado com seta para cima).</li>
+      <li>Escolhe <b>Adicionar ao ecrã principal</b> e confirma.</li>
+    </ol>
+    <p class="note">Os dados ficam guardados só neste telemóvel. Faz cópias de segurança de vez em quando.</p>
+      </div>
+    </details>
+    <details class="dsec" data-s="apagar">
+      <summary><span class="di">⚠️</span><span class="dt"><b>Apagar dados</b><small id="ds-apagar"></small></span></summary>
+      <div class="dsb">
     <button class="btn dan" id="wipe">Apagar todos os movimentos</button>
+      </div>
+    </details>
   </section>
 </main>
 
@@ -1107,19 +1176,36 @@ function renderHead(){
   const ex=S.tx.some(x=>x.ex);
   $('#exbar').innerHTML=ex?'<div class="banner"><span>Estás a ver dados de exemplo.</span><button id="clrex">Apagar exemplos</button></div>':'';
 }
+const salA=w=>(S.logos.__sal||{})[w==='r'?'r':'c'];
+function walBal(w,E){const a=salA(w),net=x=>x.t==='in'?x.amt:-x.amt,L=S.tx.filter(x=>!x.ex&&wOf(x)===w);let b;
+  if(a){b=a.v;for(const x of L){const after=x.date>a.d||(x.date===a.d&&(x.ts||0)>a.ts);
+      if(after&&x.date<=E)b+=net(x);else if(!after&&x.date>E)b-=net(x)}return b}
+  if(w!=='r')return null;b=0;for(const x of L)if(x.date<=E)b+=net(x);return b}
 function renderWal(){const l=inMonth(cur),c=$('.balc'),h=$('#wal-h');let b,i,o,L;
   if(wPg===0){const s=sums(l);b=s.in-s.out;i=s.in;o=s.out;L=['Saldo do mês','Receitas','Despesas']}
-  else if(wPg===1){const s=sums(l.filter(x=>!wOf(x)));b=s.in-s.out;i=s.in;o=s.out;L=['🏦 Conta corrente · saldo do mês','Receitas','Despesas']}
-  else{const s=sums(l.filter(x=>wOf(x)==='r')),end=cur+'-31',all=sums(S.tx.filter(x=>wOf(x)==='r'&&x.date<=end));b=all.in-all.out;i=s.in;o=s.out;L=['🍽️ Cartão refeição · disponível','Carregado','Gasto']}
+  else if(wPg===1){const s=sums(l.filter(x=>!wOf(x))),rb=walBal('',cur+'-31');b=rb!=null?rb:s.in-s.out;i=s.in;o=s.out;L=[rb!=null?'🏦 Conta corrente · saldo':'🏦 Conta corrente · saldo do mês','Receitas do mês','Despesas do mês']}
+  else{const s=sums(l.filter(x=>wOf(x)==='r'));b=walBal('r',cur+'-31');i=s.in;o=s.out;L=['🍽️ Cartão refeição · disponível','Carregado','Gasto']}
   $('#bal-l').textContent=L[0];$('#inc-l').textContent=L[1];$('#exp-l').textContent=L[2];
   animMoney($('#bal'),b);animMoney($('#inc'),i);animMoney($('#exp'),o);
   c.classList.toggle('wr',wPg===2);c.classList.toggle('wc',wPg===1);
-  let ht='';if(wPg===2){const any=S.tx.some(x=>wOf(x)==='r');
-    if(!any)ht='Ainda não há nada no cartão refeição. Ao registar, liga o botão 🍽️ Cartão refeição. O carregamento mensal entra como receita na categoria “Cartão refeição”.';
-    else if(b<0)ht='Fica negativo porque falta o saldo que já lá tinhas: regista-o como receita “Cartão refeição”.';
+  let ht='';if(wPg===1&&!salA('c'))ht='Toca aqui para escreveres quanto tens na conta. Passas a ver o saldo real em vez do saldo do mês.';
+  if(wPg===2){const any=S.tx.some(x=>wOf(x)==='r');
+    if(!salA('r')&&(!any||b<0))ht=any?'Fica negativo porque falta o saldo que já lá tinhas. Toca aqui para o acertar.':'Toca aqui para escreveres quanto tens no cartão refeição. Ao registar, liga o botão 🍽️ Cartão refeição.';
     if(S.syn&&S.syn.noW)ht+=(ht?' ':'')+'Ainda só neste telemóvel: falta correr o 08_cartao_refeicao.sql no Supabase.'}
   h.textContent=ht;h.hidden=!ht;
   document.querySelectorAll('#wdots [data-w]').forEach(d=>d.setAttribute('aria-selected',+d.dataset.w===wPg))}
+function openDefSec(k){view='def';render();const d=document.querySelector('.dsec[data-s="'+k+'"]');if(d){d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),60)}}
+$('.balc').addEventListener('click',()=>{if(Date.now()-swiped<400||wPg===0)return;openDefSec('contas');setTimeout(()=>$(wPg===2?'#sal-r':'#sal-c').focus(),350)});
+function renderSal(){const f=w=>{const a=salA(w);return a?money(walBal(w,'9999'))+' (acertado a '+dOf(a.d).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','')+')':'ainda não definido'};
+  $('#sal-c').placeholder=salA('c')?fmtA(walBal('','9999')):'ex.: 1250,00';$('#sal-r').placeholder=fmtA(walBal('r','9999')||0);
+  $('#sal-note').textContent='Agora: conta corrente '+f('')+' · cartão refeição '+f('r')+'. Para corrigir, escreve o valor certo e guarda outra vez.';
+  $('#ds-contas').textContent=salA('c')?'Conta corrente: '+money(walBal('','9999')):'Saldo real da conta e do cartão refeição'}
+$('#sal-ok').addEventListener('click',()=>{const sal=S.logos.__sal||(S.logos.__sal={});let n=0;
+  for(const [id,k] of [['#sal-c','c'],['#sal-r','r']]){const v=$(id).value.trim();if(!v)continue;const c=evalAmt(v.replace(/^−/,'-'));
+    if(!isFinite(c)){toast('Valor inválido em '+(k==='c'?'conta corrente':'cartão refeição'));return}
+    sal[k]={v:c,d:today(),ts:Date.now()};$(id).value='';n++}
+  if(!n){toast('Escreve pelo menos um dos saldos');return}
+  save();render();hap();toast('Saldo guardado. A partir de agora a app vai somando os movimentos.')});
 $('#wdots').addEventListener('click',e=>{const d=e.target.closest('[data-w]');if(!d)return;const n=+d.dataset.w;if(n===wPg)return;const dir=n>wPg?'l':'r';wPg=n;renderWal();slide($('.balc'),dir);hap()});
 const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const isFix=x=>x.id.startsWith('rc-');
@@ -1226,9 +1312,38 @@ function renderOrc(){
     return `<div class="bud"><span class="n"><i class="dot" style="background:${esc(c.c)}"></i>${esc(c.n)}</span><input class="in" inputmode="decimal" data-b="${esc(c.n)}" value="${b?String(b/100).replace('.',','):''}" placeholder="Sem limite" aria-label="Orçamento ${esc(c.n)}">${b?`<div class="bar${over?' over':''}"><i style="width:${pct.toFixed(1)}%;background:${esc(c.c)}"></i></div>`:''}<span class="meta"><span>Gasto ${money(v)}</span><span class="${over?'over-t':''}">${b?(over?'Passou '+money(v-b):'Restam '+money(b-v)):''}</span></span></div>`;
   }).join('');
   $('#budtot').textContent=money(ts)+(tb?' / '+money(tb):'');
+  renderCorc();renderSubs();
 }
+/* orçamento da casa (partilha tipo orc, id casa) e pagamentos que se repetem */
+function renderCorc(){const el=$('#corc');if(!me||!S.syn){el.innerHTML='';return}
+  const r=C.rows['orc:casa'],v=r&&!r.del?r.d.v||0:0,l=casaL('div').filter(x=>(x.d.date||'').slice(0,7)===cur);
+  const t=l.reduce((a,x)=>a+(x.d.amt||0),0),per=P.map(p=>[p,l.filter(x=>x.d.p===p.id).reduce((a,x)=>a+(x.d.amt||0),0)]).filter(([,k])=>k);
+  const pct=v?Math.min(100,t/v*100):0,ed=el.dataset.ed==='1'||!v;
+  el.innerHTML=`<div class="corc ${v&&t>v?'over':''}"><div class="h"><span>🏠</span><b>Casa a dois</b>${v&&!ed?'<button type="button" id="co-ed">Mudar</button>':''}</div>
+    ${v?`<div class="v"><strong>${money(t)}</strong> de ${money(v)} em despesas a meias${t>v?' · passaram '+money(t-v):' · faltam '+money(v-t)}</div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>`:`<div class="v">${t?'Este mês já gastaram <strong>'+money(t)+'</strong> a meias. ':''}Define quanto querem gastar por mês nas despesas a meias (supermercado, casa…).</div>`}
+    ${per.length?`<small>${per.map(([p,k])=>esc(p.n)+' pagou '+money(k)).join(' · ')}</small>`:''}
+    ${ed?`<form id="co-f"><input class="in" id="co-v" inputmode="decimal" placeholder="Orçamento por mês" value="${v?fmtA(v):''}"><button class="btn pri">Guardar</button></form>`:''}
+    ${C.orcBad?'<small>Ainda não chega ao telemóvel da outra pessoa: falta correr o <b>10_casa.sql</b> no Supabase.</small>':''}</div>`}
+$('#corc').addEventListener('click',e=>{if(e.target.id==='co-ed'){$('#corc').dataset.ed='1';renderCorc();$('#co-v').focus()}});
+$('#corc').addEventListener('submit',e=>{e.preventDefault();const v=evalAmt($('#co-v').value);
+  if(!(v>=0)){toast('Escreve um valor');return}putCasa('orc','casa',{v,p:me.id},!v);$('#corc').dataset.ed='';renderCorc();hap();toast(v?'Orçamento da casa: '+money(v)+' por mês':'Orçamento da casa removido')});
+function subsList(){const td=today().slice(0,7),ms=[];for(let i=5;i>=0;i--)ms.push(shiftYm(td,-i));const g={};
+  for(const x of S.tx){if(x.ex||x.t!=='out'||!ms.includes(x.date.slice(0,7)))continue;const k=(x.m||x.note||'').trim().toLowerCase();if(!k)continue;(g[k]||(g[k]=[])).push(x)}
+  const out=[];for(const l of Object.values(g)){const byM={};for(const x of l)(byM[x.date.slice(0,7)]||(byM[x.date.slice(0,7)]=[])).push(x);
+    const nm=Object.keys(byM).length,fix=l.some(isFix);if(nm<3&&!(fix&&nm>=1))continue;if(l.length/nm>1.5&&!fix)continue;
+    const a=l.map(x=>x.amt).sort((p,q)=>p-q),med=a[a.length>>1],c0=l[0].cat,tol=/^(Contas|Casa)$/.test(c0)?.25:.03;
+    if(!fix&&(/^(Supermercado|Restauração)$/.test(c0)||a.filter(v=>Math.abs(v-med)<=med*tol).length<3))continue;
+    const last=[...l].sort(byDate)[0];out.push({x:last,n:last.m||last.note,amt:med,nm,fix})}
+  return out.sort((p,q)=>q.amt-p.amt)}
+function renderSubs(){const l=subsList(),t=l.reduce((a,x)=>a+x.amt,0);
+  $('#subs').innerHTML=l.length?`<div class="list subl">${l.map(s=>`<div class="tx">${badge(s.x.m,s.x.cat,'out')}<span><span class="t">${esc(s.n)}</span><span class="s">${s.fix?'<span class="rcic">↻</span>':''}≈ ${money(s.amt*12)} por ano · último a ${esc(dOf(s.x.date).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.',''))}</span></span><span class="a k-out">${money(s.amt)}<small style="display:block;font-weight:400;font-size:12px;color:var(--mut);text-align:right">/mês</small></span></div>`).join('')}</div>
+    <div class="subtot"><span>Total</span><b>${money(t)} por mês · ${money(t*12)} por ano</b></div>`:'<p class="empty">Ainda não há pagamentos que se repitam três meses seguidos.</p>'}
 function renderDef(){
-  const st=sync.st;renderApSet();
+  const st=sync.st;renderApSet();renderSal();
+  $('#ds-notif').textContent=S.push?'Ligadas neste telemóvel'+(S.push.lem?' · lembrete às '+S.push.lem:''):'Desligadas neste telemóvel';
+  $('#ds-apple').textContent=S.ap?'Ligado':'Pagamentos com Apple Pay por confirmar';
+  $('#ds-serv').textContent={ok:'Sincronizado'+(sync.at?' às '+new Date(sync.at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):''),busy:'A sincronizar…',err:'Erro na última sincronização',offline:'Sem internet',login:'Sessão não iniciada',off:'Servidor indisponível'}[st]||'';
+  $('#ds-fixas').textContent=(()=>{const n=recs().filter(x=>x.on).length;return n?n+(n>1?' ativas':' ativa'):'Lançadas sozinhas todos os meses'})();
   $('#sync-line').textContent={off:'Servidor indisponível neste endereço. Os dados ficam só neste telemóvel.',login:'Ainda não entraste no servidor. Os dados ficam só neste telemóvel.',busy:'A sincronizar…',ok:'Sincronizado às '+new Date(sync.at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}),err:'Erro ao sincronizar. Volta a tentar daqui a pouco.',offline:'Sem internet. As alterações são enviadas quando a ligação voltar.'}[st]||'';
   const inS=!!sync.uid;
   $('#sv-login').hidden=inS||st==='off';$('#sv-now').hidden=!inS;$('#sv-pw').hidden=!inS;$('#sv-out').hidden=!inS;
@@ -1537,8 +1652,8 @@ $('#bk-dl').addEventListener('click',()=>download('financas-'+(me?me.id+'-':'')+
 $('#bk-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backup());toast('Cópia copiada. Guarda-a nas Notas, por exemplo.')}catch(e){toast('Não foi possível copiar')}});
 $('#csv').addEventListener('click',()=>{
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const rows=[...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.t==='in'?'Receita':'Despesa',q(x.cat),q(x.m||''),((x.t==='in'?1:-1)*x.amt/100).toFixed(2).replace('.',','),q(x.note||'')].join(';'));
-  download('financas-'+today()+'.csv','﻿Data;Tipo;Categoria;Loja;Valor;Descrição\n'+rows.join('\n'),'text/csv');
+  const rows=[...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.t==='in'?'Receita':'Despesa',q(x.cat),q(x.m||''),((x.t==='in'?1:-1)*x.amt/100).toFixed(2).replace('.',','),q(x.note||''),wOf(x)==='r'?'Cartão refeição':'Conta corrente'].join(';'));
+  download('financas-'+today()+'.csv','﻿Data;Tipo;Categoria;Loja;Valor;Descrição;Carteira\n'+rows.join('\n'),'text/csv');
 });
 async function restore(text){
   let d;try{d=JSON.parse(text)}catch(e){toast('Ficheiro inválido');return}
@@ -1725,8 +1840,8 @@ $('#gcf').addEventListener('submit',e=>{e.preventDefault();const v=evalAmt($('#g
 async function syncCasa(sb){
   if(C.miss&&Date.now()-C.miss<3e5)return false;
   const ds=Object.entries(C.dirty);
-  const nw=([k])=>/^lim/.test(k)?'limBad':/^cat:/.test(k)?'catBad':'';
-  for(const f of ['','limBad','catBad']){const grp=ds.filter(x=>nw(x)===f);if(!grp.length)continue;const rows=grp.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
+  const nw=([k])=>/^lim/.test(k)?'limBad':/^cat:/.test(k)?'catBad':/^orc:/.test(k)?'orcBad':'';
+  for(const f of ['','limBad','catBad','orcBad']){const grp=ds.filter(x=>nw(x)===f);if(!grp.length)continue;const rows=grp.map(([k])=>C.rows[k]).filter(Boolean).map(r=>({tipo:r.t,id:r.id,dados:r.d,apagado:!!r.del}));
     const {error}=await sb.from('partilha').upsert(rows,{onConflict:'tipo,id'});
     if(error){if(f&&/23514|check constraint/i.test((error.code||'')+' '+(error.message||''))){C[f]=1;continue}throw error}
     if(f)delete C[f];
