@@ -49,6 +49,10 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Orçamentos: "Casa a dois" (`#corc`, partilha tipo `orc` id `casa`, dados {v}; precisa de `supabase/10_casa.sql`, aviso `C.orcBad`) soma as despesas a meias do mês. "Pagamentos que se repetem" (`subsList`): mesma loja/nota em ≥3 dos últimos 6 meses com valor quase igual (±3%, ±25% em Contas/Casa), sem Supermercado/Restauração; fixas entram sempre.
 - Fatura por foto (código QR da AT): ao tirar/escolher a primeira foto no formulário novo, `readFatura()` carrega `jsqr.js` (jsQR 1.4.0, Apache-2.0, só quando é preciso) e tenta ler o QR em vários tamanhos (`scanQR`). `parseAT()` tira o NIF (A), tipo (D; NC = nota de crédito → receita), data (F) e total (O). Tudo no telemóvel, sem servidor.
   Loja pelo NIF: partilha tipo `nif` (id = NIF, dados {m}), gravado ao guardar o movimento; os dois telemóveis aprendem. Precisa de `supabase/10_casa.sql` (já inclui `nif`).
+- Resumo em blocos `.rb[data-b]` (qa, av, ins, recent, cat, bym, cal, months); ordem e escondidos em `S.logos.__res` {o,h}, aplicados por `applyRes()` no fim do `renderResumo`; diálogo `#rz` (botão "Personalizar o Resumo"). `av` (avisos/A dois) não se esconde; cat/bym/cal escondem-se sem despesas no mês.
+- Revisão a dois (`#rv-card`, diálogo `#rv`): semana = a atual ao domingo, senão a anterior (`revWs`). "Visto" grava na `partilha` tipo `reac` com id `rev-<segunda>-<perfil>` e dados {k:'rev:<segunda>', p, e:'✅ à revisão da semana'} (não precisa de SQL; o aviso push diz "reagiu com ✅ à revisão da semana"). Quando aparece, esconde o cartão do relatório semanal.
+- Número no ícone: `setBadge(chave,n)` soma `duo` (novidades A dois), `ap` (Apple Pay por confirmar) e `rv` (a outra pessoa já viu a revisão).
+- Sequência de registo (`#regstk`, `regStreak`): dias seguidos com movimentos (sem fixas `rc-`); "Hoje não gastei" guarda o dia em `S.logos.__zero`. Só aparece a partir de 3 dias.
 - Testes: as secções das Definições começam fechadas; os scripts abrem-nas com um addInitScript.
 
 ## Relatório semanal por email (a funcionar)
