@@ -15,7 +15,7 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 ## Ficheiros
 - `index.html`: a app inteira (HTML, CSS e JS num ficheiro, script dentro de `{ }`). Logótipos das lojas embutidos como data URIs (`BUILTIN`).
 - `supabase.js`: supabase-js 2.119.2 (UMD), servido localmente.
-- `jsqr.js`: jsQR 1.4.0 minificado (leitura do QR das faturas).
+- `zxing.js` + `zxing_reader.wasm`: zxing-wasm 2.2.4 (MIT), leitor de QR das faturas, carregado só quando é preciso.
 - `sw.js`: service worker (cache da app). Mudar `const C='financas-vN'` quando houver alterações grandes, para forçar a atualização.
 - `manifest.webmanifest`, `icon-*.png`: instalação no ecrã principal.
 - `supabase/*.sql`: tabelas, regras RLS, permissões, já aplicadas por esta ordem.
@@ -47,7 +47,7 @@ Tudo em português de Portugal (texto da app, mensagens, commits).
 - Definições (#v-def) em secções `<details class="dsec" data-s=...>` (perfil, contas, cats, fixas, lojas, notif, apple, serv, copia, inst, apagar); `openDefSec(k)` abre uma. Resumos dinâmicos nos `#ds-*` em `renderDef()`.
 - Saldo real: `S.logos.__sal` {c|r: {v, d, ts}} (Definições → Contas e saldos). `walBal(w,E)` parte desse valor e soma/subtrai os movimentos dessa carteira; tocar no cartão do saldo (páginas 1 e 2) abre a secção.
 - Orçamentos: "Casa a dois" (`#corc`, partilha tipo `orc` id `casa`, dados {v}; precisa de `supabase/10_casa.sql`, aviso `C.orcBad`) soma as despesas a meias do mês. "Pagamentos que se repetem" (`subsList`): mesma loja/nota em ≥3 dos últimos 6 meses com valor quase igual (±3%, ±25% em Contas/Casa), sem Supermercado/Restauração; fixas entram sempre.
-- Fatura por foto (código QR da AT): ao tirar/escolher a primeira foto no formulário novo, `readFatura()` carrega `jsqr.js` (jsQR 1.4.0, Apache-2.0, só quando é preciso) e tenta ler o QR em vários tamanhos (`scanQR`). `parseAT()` tira o NIF (A), tipo (D; NC = nota de crédito → receita), data (F) e total (O). Tudo no telemóvel, sem servidor.
+- Fatura por foto (código QR da AT): `scanQR()` lê a foto com o ZXing (`zxRead`, ficheiro inteiro na resolução original e depois recortes). Leitor ao vivo `openQrScan()` (diálogo `#qrs`, getUserMedia, lê o quadrado central a cada 150 ms e guarda o fotograma como foto da fatura); abre pelo atalho Fatura do Resumo e pelo botão `#f-qr` "Ler QR". `parseAT()` tira o NIF (A), tipo (D; NC = nota de crédito → receita), data (F) e total (O); `applyAT()` preenche o formulário. Tudo no telemóvel.
   Loja pelo NIF: partilha tipo `nif` (id = NIF, dados {m}), gravado ao guardar o movimento; os dois telemóveis aprendem. Precisa de `supabase/10_casa.sql` (já inclui `nif`).
 - Resumo em blocos `.rb[data-b]` (qa, av, ins, recent, cat, bym, cal, months); ordem e escondidos em `S.logos.__res` {o,h}, aplicados por `applyRes()` no fim do `renderResumo`; diálogo `#rz` (botão "Personalizar o Resumo"). `av` (avisos/A dois) não se esconde; cat/bym/cal escondem-se sem despesas no mês.
 - Revisão a dois (`#rv-card`, diálogo `#rv`): semana = a atual ao domingo, senão a anterior (`revWs`). "Visto" grava na `partilha` tipo `reac` com id `rev-<segunda>-<perfil>` e dados {k:'rev:<segunda>', p, e:'✅ à revisão da semana'} (não precisa de SQL; o aviso push diz "reagiu com ✅ à revisão da semana"). Quando aparece, esconde o cartão do relatório semanal.

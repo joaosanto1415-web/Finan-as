@@ -452,6 +452,15 @@ dialog.tall{min-height:80vh}
 .api .bt .ok{background:var(--teal);border-color:var(--teal);color:var(--bg)}
 .apcode{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:6px}.apcode small{display:block;color:var(--mut);font-size:12.5px}
 .apcode code{display:block;font-size:13px;word-break:break-all;margin-top:4px;user-select:all;-webkit-user-select:all}
+.qrs{max-width:none;width:100vw;height:100dvh;max-height:none;margin:0;border-radius:0;background:#000}
+.qrs::backdrop{background:#000}
+.qrv{position:relative;width:100%;height:100%;overflow:hidden}
+.qrv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qrf{position:absolute;left:50%;top:44%;width:72vmin;height:72vmin;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.95);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+#qrs-m{position:absolute;left:24px;right:24px;top:calc(44% + 39vmin);margin:0;text-align:center;color:#fff;font-size:15px;font-weight:600}
+.qrb{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;gap:12px;justify-content:center}
+.qrb button{border:0;border-radius:999px;height:48px;padding:0 22px;font-size:16px;font-weight:600;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(10px)}
+.qrb #qrs-ph{background:#fff;color:#14161a}
 .rb>h2:first-child{margin-top:22px}.rb:first-child>h2:first-child{margin-top:0}
 .rz-open{display:block;margin:26px auto 6px;border:1px solid var(--rule);background:var(--card);color:var(--mut);border-radius:999px;padding:0 18px;height:40px;font-size:14px;font-weight:600}
 .rzr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}.rzr:last-child{border-bottom:0}
@@ -881,6 +890,7 @@ dialog.tall{min-height:80vh}
       <button type="button" class="ochip" id="f-notew"><span>✏️</span><b id="f-notel">Nota</b></button>
       <label class="ochip" for="f-cam" id="f-camw"><span>📷</span><b id="f-fatl">Fatura</b></label>
       <label class="ochip" for="f-file"><span>🖼️</span><b>Galeria</b></label>
+      <button type="button" class="ochip" id="f-qr"><span>🔳</span><b>Ler QR</b></button>
     </div>
     <small class="fhint" id="f-splitn"></small>
     <div class="fnote" id="f-notebox" hidden><input type="text" id="f-note" maxlength="60" placeholder="Escreve uma nota (opcional)"></div>
@@ -981,6 +991,11 @@ dialog.tall{min-height:80vh}
     <div id="ap-list"></div>
     <button type="button" class="btn pri" id="ap-all">Confirmar todos</button>
   </form>
+</dialog>
+<dialog id="qrs" class="qrs">
+  <div class="qrv"><video id="qrs-v" playsinline muted autoplay></video><div class="qrf"></div>
+    <p id="qrs-m"></p>
+    <div class="qrb"><button type="button" id="qrs-x">Fechar</button><button type="button" id="qrs-ph">Tirar foto</button></div></div>
 </dialog>
 <dialog id="rz">
   <form id="rzf">
@@ -1471,8 +1486,8 @@ function render(){
 }
 
 let toastT;
-function toast(msg,undo){
-  $('#toast-t').textContent=msg;const b=$('#toast-b');b.hidden=!undo;b.onclick=()=>{undo();hide()};
+function toast(msg,undo,lbl){
+  $('#toast-t').textContent=msg;const b=$('#toast-b');b.hidden=!undo;b.textContent=lbl||'Anular';b.onclick=()=>{undo();hide()};
   $('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(hide,Math.min(12000,4000+msg.length*45));
   function hide(){$('#toast').hidden=true}
 }
@@ -1604,7 +1619,7 @@ $('#f-cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');i
 $('#add').addEventListener('click',()=>openSheet());
 $('#qa-out').addEventListener('click',()=>openSheet());
 $('#qa-in').addEventListener('click',()=>{openSheet();fType='in';renderFormCats()});
-$('#qa-cam').addEventListener('click',()=>{openSheet();$('#f-cam').click()});
+$('#qa-cam').addEventListener('click',()=>{openSheet();openQrScan()});
 $('#seeall').addEventListener('click',()=>{view='movs';render();window.scrollTo(0,0)});
 $('#mseg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){mKind=b.dataset.k;renderResumo()}});
 
@@ -1797,25 +1812,56 @@ async function addFiles(e){
   if(fs[0]&&!editId&&!fQR)readFatura(fs[0]);
 }
 /* ---------- fatura: ler o código QR da AT ---------- */
-let qrLib=null,fQR=null;
-const loadQR=()=>qrLib||(qrLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='jsqr.js';s.onload=()=>res(window.jsQR);s.onerror=()=>{qrLib=null;rej(new Error('jsqr'))};document.head.appendChild(s)}));
+let zxLib=null,fQR=null;
+const loadZX=()=>zxLib||(zxLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='zxing.js';
+  sc.onload=()=>{try{ZXingWASM.prepareZXingModule({overrides:{locateFile:(pa,pr)=>pa.endsWith('.wasm')?new URL('zxing_reader.wasm',location.href).href:pr+pa}});res(ZXingWASM)}catch(e){zxLib=null;rej(e)}};
+  sc.onerror=()=>{zxLib=null;rej(new Error('zxing'))};document.head.appendChild(sc)}));
+async function zxRead(src,o){const Z=await loadZX(),rs=await Z.readBarcodes(src,{formats:['QRCode'],tryHarder:true,maxNumberOfSymbols:1,...o});const v=rs.find(x=>x.isValid);return v?v.text:null}
 const imgOf=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej()};i.src=u});
-async function scanQR(f){const jsQR=await loadQR(),img=await imgOf(f),W=img.naturalWidth,H=img.naturalHeight;
-  for(const [y0,hh,mx] of [[0,1,800],[0,1,1200],[.4,.6,900],[.4,.6,1400],[0,1,1800],[0,.6,1200]]){
-    const sy=Math.round(H*y0),sh=Math.round(H*hh),k=Math.min(1,mx/Math.max(W,sh)),w=Math.round(W*k),h=Math.round(sh*k);
-    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,sy,W,sh,0,0,w,h);
-    const q=jsQR(g.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(q&&q.data)return q.data;
-    await new Promise(r=>setTimeout(r,0))}
+async function scanQR(f){let t=await zxRead(f);if(t)return t;
+  const img=await imgOf(f),W=img.naturalWidth,H=img.naturalHeight;
+  for(const [x0,y0,ww,hh,bin] of [[0,.35,1,.65],[.15,.4,.7,.6],[0,0,1,.65],[.2,.2,.6,.6],[0,.35,1,.65,'FixedThreshold']]){
+    const sx=W*x0|0,sy=H*y0|0,sw=W*ww|0,sh=H*hh|0,k=Math.min(1,2600/Math.max(sw,sh)),w=sw*k|0,h=sh*k|0;
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+    t=await zxRead(g.getImageData(0,0,w,h),bin?{binarizer:bin}:{});if(t)return t}
   return null}
 function parseAT(t){if(!/^A:\d{9}\*/.test(t||''))return null;const o={};for(const p of t.split('*')){const i=p.indexOf(':');if(i>0)o[p.slice(0,i)]=p.slice(i+1)}
   const tot=parseFloat(String(o.O||'').replace(',','.')),d=o.F||'';if(!(tot>0)||!/^\d{8}$/.test(d))return null;
   return{nif:o.A,amt:Math.round(tot*100),date:d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8),doc:o.D||'',id:o.G||''}}
+/* leitor ao vivo (câmara) */
+let qrStream=null,qrRun=0;
+function stopQr(){qrRun++;if(qrStream){qrStream.getTracks().forEach(t=>t.stop());qrStream=null}$('#qrs-v').srcObject=null}
+async function openQrScan(){const d=$('#qrs');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#f-cam').click();return}
+  stopQr();const run=qrRun;$('#qrs-m').textContent='A abrir a câmara…';d.showModal();loadZX().catch(()=>{});
+  try{qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){d.close();toast('Sem acesso à câmara. Podes tirar uma foto à fatura.',()=>$('#f-cam').click(),'Tirar foto');return}
+  if(run!==qrRun){stopQr();return}
+  const v=$('#qrs-v');v.srcObject=qrStream;try{await v.play()}catch(e){}
+  $('#qrs-m').textContent='Aproxima o código QR da fatura até ficar nítido dentro do quadrado';
+  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});let bad=0;
+  while(run===qrRun&&d.open){
+    if(v.videoWidth){const W=v.videoWidth,H=v.videoHeight,sz=Math.min(W,H)*.85|0;c.width=sz;c.height=sz;g.drawImage(v,(W-sz)/2,(H-sz)/2,sz,sz,0,0,sz,sz);
+      let t=null;try{t=await zxRead(g.getImageData(0,0,sz,sz),{tryHarder:false})}catch(e){}
+      if(run!==qrRun)return;const a=parseAT(t);
+      if(a){const pc=document.createElement('canvas');pc.width=W;pc.height=H;pc.getContext('2d').drawImage(v,0,0);
+        const b=await new Promise(rs=>pc.toBlob(rs,'image/jpeg',.85));stopQr();d.close();
+        if(b&&!editId){try{fPhotos.push(await shrink(b));fDirty=true;renderFat()}catch(e){}}applyAT(a);return}
+      if(t&&++bad>4)$('#qrs-m').textContent='Esse código não é o da fatura. Procura o QR por baixo do ATCUD.'}
+    await new Promise(rs=>setTimeout(rs,150))}}
+$('#qrs').addEventListener('close',stopQr);
+$('#qrs-x').addEventListener('click',()=>$('#qrs').close());
+$('#qrs-ph').addEventListener('click',()=>{$('#qrs').close();$('#f-cam').click()});
+$('#f-qr').addEventListener('click',()=>openQrScan());
 const nifStore=n=>{const r=C.rows['nif:'+n];return r&&!r.del?r.d.m||'':''};
 async function readFatura(f){let t=null;
+  toast('A ler o código QR da fatura…');
   try{t=await scanQR(f)}catch(e){console.info('qr',e)}
-  if(!$('#sheet').open||editId)return;
+  if(!$('#sheet').open||editId||fQR)return;
   const a=parseAT(t);
-  if(!a){toast(t?'O código QR não é de uma fatura portuguesa. Preenche à mão.':'Não encontrei o código QR da fatura. Preenche à mão.');return}
+  if(!a){toast(t?'O código QR não é de uma fatura portuguesa. Preenche à mão.':'Não consegui ler o código QR nesta foto. Experimenta com a câmara, bem perto do código.',t?null:()=>openQrScan(),'Ler com a câmara');return}
+  applyAT(a)}
+function applyAT(a){if(!$('#sheet').open||editId)return;
   fQR=a;const nc=a.doc==='NC';
   if(nc){fType='in';if(S.cats.in.some(c=>c.n==='Reembolso'))fCat='Reembolso'}else fType='out';
   $('#f-amt').value=fmtA(a.amt);$('#f-date').value=a.date;showRes();
