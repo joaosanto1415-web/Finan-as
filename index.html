@@ -613,7 +613,7 @@ dialog.tall{min-height:80vh}
       <button class="gear" id="gear" aria-label="Definições"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="balc">
-    <div class="bal"><small id="bal-l">Saldo do mês</small><strong id="bal">0,00 €</strong></div>
+    <div class="bal"><small id="bal-l">Saldo</small><strong id="bal">0,00 €</strong></div>
     <div class="io">
       <div><em><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></em><small id="inc-l">Receitas</small><span id="inc"></span></div>
       <div class="o"><em><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></em><small id="exp-l">Despesas</small><span id="exp"></span></div>
@@ -1230,21 +1230,24 @@ function walBal(w,E){const a=salA(w),net=x=>x.t==='in'?x.amt:-x.amt,L=S.tx.filte
   if(a){b=a.v;for(const x of L){const after=x.date>a.d||(x.date===a.d&&(x.ts||0)>a.ts);
       if(after&&x.date<=E)b+=net(x);else if(!after&&x.date>E)b-=net(x)}return b}
   if(w!=='r')return null;b=0;for(const x of L)if(x.date<=E)b+=net(x);return b}
-function renderWal(){const l=inMonth(cur),c=$('.balc'),h=$('#wal-h');let b,i,o,L;
-  if(wPg===0){const s=sums(l);b=s.in-s.out;i=s.in;o=s.out;L=['Saldo do mês','Receitas','Despesas']}
-  else if(wPg===1){const s=sums(l.filter(x=>!wOf(x))),rb=walBal('',cur+'-31');b=rb!=null?rb:s.in-s.out;i=s.in;o=s.out;L=[rb!=null?'🏦 Conta corrente · saldo':'🏦 Conta corrente · saldo do mês','Receitas do mês','Despesas do mês']}
+const cumBal=(w,E)=>{let b=0;for(const x of S.tx)if(wOf(x)===w&&x.date<=E)b+=x.t==='in'?x.amt:-x.amt;return b};
+const accW=(w,E)=>{const v=walBal(w,E);return v!=null?v:cumBal(w,E)};
+function renderWal(){const l=inMonth(cur),c=$('.balc'),h=$('#wal-h'),E=cur+'-31',pm=shiftYm(cur,-1),pE=pm+'-31';let b,i,o,L,ht='';
+  const carry=(ws)=>{const v=ws.reduce((t,w)=>t+accW(w,pE),0),n=ws.reduce((t,w)=>t+accW(w,E),0)-v;return v||S.tx.some(x=>!x.ex&&x.date<=pE)?'Sobrou de '+monthName(pm)+': '+money(v)+' · Este mês: '+(n>=0?'+':'')+money(n):''};
+  if(wPg===0){const s=sums(l);b=accW('',E)+accW('r',E);i=s.in;o=s.out;L=['Saldo','Receitas do mês','Despesas do mês'];ht=carry(['','r'])}
+  else if(wPg===1){const s=sums(l.filter(x=>!wOf(x)));b=accW('',E);i=s.in;o=s.out;L=['🏦 Conta corrente · saldo','Receitas do mês','Despesas do mês'];ht=carry([''])}
   else{const s=sums(l.filter(x=>wOf(x)==='r'));b=walBal('r',cur+'-31');i=s.in;o=s.out;L=['🍽️ Cartão refeição · disponível','Carregado','Gasto']}
   $('#bal-l').textContent=L[0];$('#inc-l').textContent=L[1];$('#exp-l').textContent=L[2];
   animMoney($('#bal'),b);animMoney($('#inc'),i);animMoney($('#exp'),o);
   c.classList.toggle('wr',wPg===2);c.classList.toggle('wc',wPg===1);
-  let ht='';if(wPg===1&&!salA('c'))ht='Toca aqui para escreveres quanto tens na conta. Passas a ver o saldo real em vez do saldo do mês.';
+  if(wPg===1&&!salA('c'))ht='Toca aqui para escreveres quanto tens na conta, para o saldo bater certo com o banco.';
   if(wPg===2){const any=S.tx.some(x=>wOf(x)==='r');
     if(!salA('r')&&(!any||b<0))ht=any?'Fica negativo porque falta o saldo que já lá tinhas. Toca aqui para o acertar.':'Toca aqui para escreveres quanto tens no cartão refeição. Ao registar, liga o botão 🍽️ Cartão refeição.';
     if(S.syn&&S.syn.noW)ht+=(ht?' ':'')+'Ainda só neste telemóvel: falta correr o 08_cartao_refeicao.sql no Supabase.'}
   h.textContent=ht;h.hidden=!ht;
   document.querySelectorAll('#wdots [data-w]').forEach(d=>d.setAttribute('aria-selected',+d.dataset.w===wPg))}
 function openDefSec(k){view='def';render();const d=document.querySelector('.dsec[data-s="'+k+'"]');if(d){d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),60)}}
-$('.balc').addEventListener('click',()=>{if(Date.now()-swiped<400||wPg===0)return;openDefSec('contas');setTimeout(()=>$(wPg===2?'#sal-r':'#sal-c').focus(),350)});
+$('.balc').addEventListener('click',()=>{if(Date.now()-swiped<400)return;openDefSec('contas');setTimeout(()=>$(wPg===2?'#sal-r':'#sal-c').focus(),350)});
 function renderSal(){const f=w=>{const a=salA(w);return a?money(walBal(w,'9999'))+' (acertado a '+dOf(a.d).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.','')+')':'ainda não definido'};
   $('#sal-c').placeholder=salA('c')?fmtA(walBal('','9999')):'ex.: 1250,00';$('#sal-r').placeholder=fmtA(walBal('r','9999')||0);
   $('#sal-note').textContent='Agora: conta corrente '+f('')+' · cartão refeição '+f('r')+'. Para corrigir, escreve o valor certo e guarda outra vez.';
